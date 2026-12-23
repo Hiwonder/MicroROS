@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Collect Picture
+Comment=Collect images from /usb_cam/image_raw
+Exec=bash /home/ubuntu/software/collect_picture/collect_picture.sh
+Terminal=false
+Type=Application
+Categories=Development;
+StartupNotify=true
+Icon=/home/ubuntu/software/collect_picture/resources/app.png
