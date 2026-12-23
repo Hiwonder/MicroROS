@@ -1,0 +1,214 @@
+# 关闭所有ros节点
+~/.stop_ros.sh
+
+# 编译
+cd ros2_ws
+
+colcon build --event-handlers  console_direct+  --cmake-args  -DCMAKE_BUILD_TYPE=Release --symlink-install
+#单独编译某个包
+colcon build --event-handlers  console_direct+  --cmake-args  -DCMAKE_BUILD_TYPE=Release --symlink-install --packages-select xxx
+
+# 启动bringup
+ros2 launch bringup bringup.launch.py
+
+#######calibration#######
+# 校准 IMU
+ros2 run imu_calib do_calib_node --ros-args -r imu:=/imu_raw \
+  -p output_file:=/home/ubuntu/ros2_ws/src/calibration/config/imu_calib.yaml
+ros2 launch peripherals imu_filter.launch.py
+
+# IMU / 雷达可视化
+ros2 launch peripherals imu_view.launch.py
+ros2 launch peripherals lidar_view.launch.py
+
+# 线速度 / 角速度校准
+ros2 launch calibration linear_calib.launch.py
+ros2 launch calibration angular_calib.launch.py
+
+# 查看imu校准效果
+ros2 launch peripherals imu_view.launch.py
+
+# 雷达数据可视化
+ros2 launch peripherals lidar_view.launch.py
+
+# urdf模型
+ros2 launch microros_description display.launch.py
+
+# 机体控制
+ros2 launch controller controller.launch.py
+
+# 底盘（经运动学 → /motor_cmd）
+ros2 topic pub --once /controller/cmd_vel geometry_msgs/msg/Twist \
+  "{linear: {x: 0.15, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}"
+# 停止
+ros2 topic pub --once /controller/cmd_vel geometry_msgs/msg/Twist \
+  "{linear: {x: 0.0, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}"
+# 直接轮速（差速：右轮 id=1 · 左轮 id=2）
+ros2 topic pub --once /motor_cmd ros_robot_controller_msgs/msg/MotorsState \
+  "{data: [{id: 1, speed: -0.2}, {id: 2, speed: 0.2}]}"
+
+# 键盘遥控
+ros2 launch peripherals teleop_key_control.launch.py
+# 手柄控制
+ros2 launch peripherals joystick_control.launch.py
+
+# 机械臂控制
+# 机械臂中位（PWM id 1/2）
+ros2 topic pub --once /ros_robot_controller/pwm_servo/set_state \
+  ros_robot_controller_msgs/msg/SetPWMServoState \
+  "{state: [{id: [1], position: [1200]}, {id: [2], position: [1500]}], duration: 0.5}"
+
+# 读机械臂状态（id 1/2）
+ros2 service call /ros_robot_controller/pwm_servo/get_state \
+  ros_robot_controller_msgs/srv/GetPWMServoState \
+  "{cmd: [{id: 1, get_position: 1}, {id: 2, get_position: 1}]}"
+
+# ---------- 蜂鸣器 demo（3 种控制，实板 ESP32）----------
+ros2 topic pub --once /ros_robot_controller/set_buzzer \
+  ros_robot_controller_msgs/msg/BuzzerState \
+  "{enable: true, data: [{freq: 1900, on_time: 0.1, off_time: 0.2, repeat: 10}]}"
+# 关闭：
+ros2 topic pub --once /ros_robot_controller/set_buzzer \
+  ros_robot_controller_msgs/msg/BuzzerState \
+  "{enable: false, data: []}"
+
+# 2. Python 脚本
+python3 ~/ros2_ws/src/example/example/simple/buzzer_node.py
+
+# 3. Launch
+ros2 launch example buzzer.launch.py
+# ros2 launch example buzzer.launch.py freq:=1900 repeat:=5
+
+# ---------- 手机 App 控制 ----------
+# 手势控制
+ros2 launch app gesture_control_node.launch.py debug:=true
+# ros2 service call /gesture_control_node/enter std_srvs/srv/Trigger "{}"
+# ros2 service call /gesture_control_node/set_running std_srvs/srv/SetBool "{data: true}"
+
+# 物体跟踪
+ros2 launch app object_tracking_node.launch.py debug:=true
+# ros2 service call /object_tracking/enter std_srvs/srv/Trigger "{}"
+# ros2 service call /object_tracking/set_running std_srvs/srv/SetBool "{data: true}"
+
+# 摄像头巡线
+ros2 launch app line_following_node.launch.py debug:=true
+# ros2 service call /line_following/enter std_srvs/srv/Trigger "{}"
+# ros2 service call /line_following/set_running std_srvs/srv/SetBool "{data: true}"
+
+# 雷达玩法
+ros2 launch app lidar_node.launch.py debug:=true
+# ros2 service call /lidar_app/enter std_srvs/srv/Trigger "{}"
+# 雷达玩法：0关 / 1避障 / 2跟随 / 3警卫
+ros2 service call /lidar_app/set_running interfaces/srv/SetInt64 "{data: 1}"
+
+# AR 标签
+ros2 launch app qrcode.launch.py debug:=true
+# ros2 service call /ar_app/enter std_srvs/srv/Trigger "{}"
+ros2 service call /ar_app/set_model interfaces/srv/SetString "{data: 'wolf'}"
+
+#######example#######
+# 颜色识别夹取
+ros2 launch example color_track_pick.launch.py
+# 发送对应的颜色进行夹取
+ros2 service call /color_track_pick/set_target_color interfaces/srv/SetString "{data: 'red'}"
+ros2 service call /color_track_pick/set_running std_srvs/srv/SetBool "{data: true}"
+# 放置
+ros2 service call /color_track_pick/place std_srvs/srv/SetBool "{data: true}"
+
+# 颜色检测
+ros2 launch example color_detect_node.launch.py
+
+# 颜色追踪
+ros2 launch example color_track_node.launch.py
+# ros2 service call /color_track/set_color interfaces/srv/SetString "{data: 'green'}"
+
+# 人脸追踪
+ros2 launch example face_track_node.launch.py
+
+# 手势控制
+ros2 launch example arm_hand_control.launch.py
+
+# 手势追踪
+ros2 launch example hand_track_node.launch.py
+
+# 手势轨迹
+ros2 launch example hand_trajectory_node.launch.py
+
+# 体感控制
+ros2 launch example body_control.launch.py
+
+# 体感控制（叉腰启动）
+ros2 launch example body_and_rgb_control.launch.py
+
+# 人体追踪
+ros2 launch example body_track.launch.py
+# 跌倒检测
+ros2 launch example fall_down_detect.launch.py
+
+# YOLO
+ros2 launch example yolo_detect_demo.launch.py
+ros2 launch example yolo_detect.launch.py
+
+# 自主驾驶
+ros2 launch example self_driving.launch.py
+
+# 导航搬运
+ros2 launch example navigation_transport.launch.py map:=map_01
+# 自动抓取
+ros2 launch example automatic_pick.launch.py
+
+# 建图
+ros2 launch slam slam.launch.py
+# 导航
+ros2 launch navigation navigation.launch.py map:=map_01
+# 多机导航
+export ROS_NAMESPACE=/robot_1 MASTER=/robot_1
+ros2 launch navigation navigation.launch.py map:=map_01
+export ROS_NAMESPACE=/robot_2 MASTER=/robot_1
+ros2 launch navigation navigation.launch.py map:=map_01
+ros2 launch navigation rviz_dual_navigation.launch.py map:=map_01 namespaces:=robot_1,robot_2
+# 路网
+ros2 launch road_network road_network.launch.py map:=map_01
+
+# ---------- 大模型（无麦克风/唤醒；文字对话）----------
+# 聊天：先启后端，再开对话窗口
+ros2 launch large_models_examples llm_chat.launch.py
+python3 ~/ros2_ws/src/large_models_examples/scripts/llm_chat_gui.py
+
+# 天气（同样用上面的对话窗口发文字）
+ros2 launch large_models_examples llm_weather.launch.py
+# 文字控制移动
+ros2 launch large_models_examples llm_control_move.launch.py
+# 视觉巡线
+ros2 launch large_models_examples llm_visual_patrol.launch.py
+
+# 相机+视觉大模型
+ros2 launch large_models_examples vllm_with_camera.launch.py
+# 颜色追踪
+ros2 launch large_models_examples vllm_color_track.launch.py
+# 任意目标追踪
+ros2 launch large_models_examples vllm_track.launch.py
+
+# 智能管家
+ros2 launch large_models_examples vllm_navigation.launch.py map:=map_01
+
+# 功能调用控制（后端起来后用 llm_chat_gui 发指令）
+ros2 launch large_models_examples llm_control_progress.launch.py
+ros2 launch large_models_examples llm_agent_progress.launch.py
+# 路网+大模型
+ros2 launch large_models_examples road_network_tool.launch.py
+
+# ---------- 智慧物流 OpenClaw ----------
+ros2 launch smart_logistics smart_logistics.launch.py
+# 查询当前位置
+ros2 service call /smart_logistics/get_location std_srvs/srv/Trigger "{}"
+# 查询状态
+ros2 service call /smart_logistics/get_status std_srvs/srv/Trigger "{}"
+# 发送目的地（当前在 start，直接发）
+ros2 service call /smart_logistics/execute interfaces/srv/SetString "{data: 'A'}"
+# 掉头去下一站（当前不在 start，加 U, 前缀）
+# ros2 service call /smart_logistics/execute interfaces/srv/SetString "{data: 'U,B'}"
+# 夹取
+ros2 service call /smart_logistics/pick interfaces/srv/SetString "{data: 'red'}"
+# 放置
+ros2 service call /smart_logistics/place std_srvs/srv/Trigger "{}"

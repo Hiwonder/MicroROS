@@ -1,0 +1,14 @@
+[Unit]
+Description=Configure ens33 network interface
+After=network.target
+Wants=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/ubuntu/ros2_ws/src/bringup/scripts/generate_wifi.sh
+RemainAfterExit=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

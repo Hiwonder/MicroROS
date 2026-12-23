@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>road_network</name>
+  <version>0.0.0</version>
+  <description>Road network navigation and operator interface.</description>
+  <maintainer email="1270161395@qq.com">ubuntu</maintainer>
+  <license>TODO: License declaration</license>
+  <depend>rclpy</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>visualization_msgs</depend>
+  <depend>interfaces</depend>
+  <depend>nav2_msgs</depend>
+  <depend>action_msgs</depend>
+  <depend>tf2_ros</depend>
+  <exec_depend>python3-pyqt5</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+  <exec_depend>sdk</exec_depend>
+  <exec_depend>nav2_common</exec_depend>
+</package>

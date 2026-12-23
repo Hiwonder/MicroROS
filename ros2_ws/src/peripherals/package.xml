@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>peripherals</name>
+  <version>1.0.0</version>
+  <description>MicroROS peripherals: lidar filter, teleop, IMU filter</description>
+  <maintainer email="ubuntu@todo.todo">ubuntu</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+
+  <depend>rclpy</depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>tf2_ros</depend>
+  <depend>interfaces</depend>
+  <depend>ros_robot_controller_msgs</depend>
+  <depend>libopencv-dev</depend>
+  <depend>libturbojpeg</depend>
+
+  <exec_depend>joy</exec_depend>
+  <exec_depend>sclidar_ros2</exec_depend>
+  <exec_depend>laser_filters</exec_depend>
+  <exec_depend>imu_calib</exec_depend>
+  <exec_depend>imu_complementary_filter</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>xterm</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+  <exec_depend>sdk</exec_depend>
+</package>

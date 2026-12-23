@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- UDP-only + larger discovery buffers for multi-robot Nav2 over WiFi.
+     Avoid SHM (breaks across machines). Keep builtin discovery but enlarge
+     participant/reader/writer allocation so a second Nav2 stack joining does
+     not drop the host map_server / TF endpoints. -->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <transport_descriptors>
+    <transport_descriptor>
+      <transport_id>udp_transport</transport_id>
+      <type>UDPv4</type>
+      <sendBufferSize>16777216</sendBufferSize>
+      <receiveBufferSize>16777216</receiveBufferSize>
+      <maxMessageSize>1400</maxMessageSize>
+      <non_blocking_send>true</non_blocking_send>
+    </transport_descriptor>
+  </transport_descriptors>
+
+  <participant profile_name="no_shm_participant" is_default_profile="true">
+    <rtps>
+      <userTransports>
+        <transport_id>udp_transport</transport_id>
+      </userTransports>
+      <useBuiltinTransports>false</useBuiltinTransports>
+      <allocation>
+        <total_participants>
+          <initial>20</initial>
+          <maximum>200</maximum>
+        </total_participants>
+        <total_readers>
+          <initial>50</initial>
+          <maximum>0</maximum>
+        </total_readers>
+        <total_writers>
+          <initial>50</initial>
+          <maximum>0</maximum>
+        </total_writers>
+      </allocation>
+      <builtin>
+        <discovery_config>
+          <leaseDuration>
+            <sec>20</sec>
+            <nanosec>0</nanosec>
+          </leaseDuration>
+          <leaseAnnouncement>
+            <sec>3</sec>
+            <nanosec>0</nanosec>
+          </leaseAnnouncement>
+        </discovery_config>
+      </builtin>
+    </rtps>
+  </participant>
+</profiles>

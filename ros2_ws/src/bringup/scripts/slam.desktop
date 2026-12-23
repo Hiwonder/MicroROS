@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=SLAM
+Comment=SLAM Program
+Encoding=UTF-8
+Exec=/home/ubuntu/ros2_ws/src/bringup/scripts/slam.sh
+Path=/home/ubuntu/ros2_ws
+Terminal=false
+Type=Application
+Categories=Application;Development;
+Icon=/home/ubuntu/ros2_ws/src/bringup/scripts/resources/slam.png
+StartupNotify=true

@@ -1,0 +1,10 @@
+locations:
+  原料区: 100
+  生产区: 6
+  质检区: 11
+  发货区: 14
+
+product_colors:
+  - red
+  - green
+  - blue
