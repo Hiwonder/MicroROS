@@ -1,0 +1,57 @@
+#!/bin/bash
+
+# 当前版本
+export VERSION="|V1.0.0|2026-10-26|"
+
+# 机器类型：MicroROS_Differential（三轮差速）
+export MACHINE_TYPE=MicroROS_Differential
+
+# 语言设置：Chinese/English
+export ASR_LANGUAGE=Chinese
+
+export need_compile=False
+#export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export ROS_DOMAIN_ID=0
+export XRCE_DOMAIN_ID_OVERRIDE=$ROS_DOMAIN_ID
+
+# FastDDS：禁 SHM + 放大 discovery/UDP 缓冲，双机 Nav2 不易把 /map /tf 挤掉
+export FASTRTPS_DEFAULT_PROFILES_FILE="${HOME}/.fastdds_no_shm.xml"
+
+#export ROS_LOCALHOST_ONLY=1
+#export CYCLONEDDS_URI=file:///etc/cyclonedds/config.xml
+
+export MICROROS_AGENT_PORT=8888
+
+# ESP32 micro-ROS 串口配置
+export MICROROS_MODE=AP
+export MICROROS_AP_SSID=
+export MICROROS_AP_PASSWORD=hiwonder
+export MICROROS_AP_PORT=8888
+export MICROROS_AP_IP=192.168.149.1
+export MICROROS_AP_AGENT_IP=192.168.149.4
+export MICROROS_STA_SSID='YOUR_WIFI_SSID'
+export MICROROS_STA_PASSWORD='YOUR_WIFI_PASSWORD'
+export MICROROS_HOSTNAME=esp32_microros
+export MICROROS_UART_BAUDRATE=115200
+export MICROROS_LINK_BAUDRATE=115200
+export MICROROS_LOG_ENABLED=false
+# 摄像头分辨率：仅 640x480 或 320x240
+export MICROROS_CAMERA_WIDTH=320
+export MICROROS_CAMERA_HEIGHT=240
+
+export MICROROS_AGENT_IP=192.168.1.100
+
+export ROS_NAMESPACE=
+
+export MASTER=
+
+echo -e "\033[32m----------------------------------------------
+当前环境是ROS2|The current environment is ROS2
+----------------------------------------------\033[0m"
+echo -e "MACHINE:      \033[32m$MACHINE_TYPE\033[0m"
+echo -e "ROS_NAMESPACE:\033[32m$ROS_NAMESPACE\033[0m"
+echo -e "MASTER:       \033[32m$MASTER\033[0m"
+echo -e "ROS_DOMAIN_ID:\033[32m$ROS_DOMAIN_ID\033[0m"
+echo -e "AGENT_PORT:   \033[32m$MICROROS_AGENT_PORT\033[0m"
+echo -e "ASR_LANGUAGE: \033[32m$ASR_LANGUAGE\033[0m"
+echo -e "VERSION:      \033[32m$VERSION\033[0m"

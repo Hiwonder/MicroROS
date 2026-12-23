@@ -1,0 +1,22 @@
+idf_component_register(
+    SRCS
+        "main.cc"
+        "micro_ros_transport.cc"
+        "robot_hardware.cc"
+        "robot_ros_bridge.cc"
+        "status_led.cc"
+    INCLUDE_DIRS "."
+    REQUIRES
+        micro_ros_espidf_component
+        esp-wifi-connect
+        esp_psram
+        esp_event
+        esp_timer
+        nvs_flash
+        driver
+        esp_driver_i2c
+        esp_driver_gpio
+        esp_driver_rmt
+        lwip
+        json
+)

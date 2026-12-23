@@ -1,0 +1,18 @@
+# bit0~3 对应 M1~M4；0xFF 表示四路全部；0x00 表示"只查询，不启动校准"。
+# bit0~3 map to M1~M4; 0xFF calibrates all four; 0x00 only queries without starting.
+uint8 mask
+---
+bool success
+# 0=空闲（本会话尚无校准记录）1=校准中 2=已完成
+# 0 = idle (no run in this session), 1 = running, 2 = finished
+uint8 state
+# 校准产物：各路启动死区 PWM（state=2 时有效）
+# Calibration products: per-channel start dead-zone PWM (valid when state = 2)
+uint16[4] min_start
+# 校准产物：各路运行死区 PWM
+# Calibration products: per-channel run dead-zone PWM
+uint16[4] min_run
+# 校准产物：各路前馈斜率 x10
+# Calibration products: per-channel feed-forward slope x10
+int16[4] ff_x10
+string message

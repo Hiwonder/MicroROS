@@ -1,0 +1,58 @@
+# ESP32-S3-N16R8 module: 16 MB flash + 8 MB octal PSRAM
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_TYPE_AUTO=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_USE_MALLOC=y
+CONFIG_SPIRAM_BOOT_INIT=y
+CONFIG_SPIRAM_MEMTEST=y
+
+# Use a 4 MB factory application partition; the micro-ROS image is close to
+# the 1 MB default partition limit.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# micro-ROS middleware and transport
+CONFIG_MICRO_ROS_ESP_XRCE_DDS_MIDDLEWARE=y
+CONFIG_MICRO_ROS_ESP_NETIF_WLAN=y
+# Build both UDP and custom transport support. Runtime selection is controlled
+# by UART0; Wi-Fi remains the default mode.
+# 显式选中 UART console：ESP32-S3 的 choice 默认是 USB Serial/JTAG，
+# 只给成员写 =n 不会覆盖 choice 的默认值。
+# / Explicitly select the UART console; the S3 default choice is USB Serial/JTAG.
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_UART_NUM=0
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
+# 日志只走 UART0；USB Serial/JTAG 完整让给 micro-ROS 数据通道。
+# / Logs stay on UART0 only; USB Serial/JTAG is fully reserved for the micro-ROS data channel.
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+# UART0 is also the command input; avoid USB console ownership of the ROS CDC port.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=n
+
+# Replace these values for the network used by the micro-ROS Agent.
+CONFIG_ESP_WIFI_SSID="YOUR_WIFI_SSID"
+CONFIG_ESP_WIFI_PASSWORD="YOUR_WIFI_PASSWORD"
+CONFIG_ESP_MAXIMUM_RETRY=5
+CONFIG_MICRO_ROS_AGENT_IP="192.168.1.100"
+CONFIG_MICRO_ROS_AGENT_PORT="8888"
+
+# Give the micro-ROS task enough stack for rclc initialization.
+CONFIG_MICRO_ROS_APP_STACK=16000
+CONFIG_MICRO_ROS_APP_TASK_PRIO=5
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=3000
+CONFIG_ESP_TASK_WDT_INIT=n
+
+# Schematic-derived startup board diagnostics. Fixture-dependent tests stay off.
+
+# 100 Hz tick quantises every sub-10 ms wait to a whole tick, which made the
+# micro-ROS loop jitter and miss the telemetry cadence. 1 kHz keeps it stable.
+# 100 Hz 的 tick 会把所有小于 10ms 的等待量化成整 tick，导致主循环抖动、
+# 遥测节拍压不住；提高到 1 kHz 后稳定。
+CONFIG_FREERTOS_HZ=1000
+
+# The provisioning page (httpd) needs max_open_sockets + 3 sockets, and the 9026,
+# 9027 and 9090 services take one each; the lwIP default of 10 starved httpd and
+# made httpd_start() fail. 配网页需要 max_open_sockets+3 个 socket，9026/9027/9090
+# 各占一个，lwIP 默认的 10 会把 httpd 挤掉，导致 httpd_start() 失败。
+CONFIG_LWIP_MAX_SOCKETS=20

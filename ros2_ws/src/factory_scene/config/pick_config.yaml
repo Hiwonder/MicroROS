@@ -1,0 +1,8 @@
+img_center_x: 163
+pick_y_threshold: 188
+approach_y_min: 70
+place_img_center_x: 163
+place_y_threshold: 188
+place_forward_speed: 0.06
+place_forward_duration: 2.0
+place_calibrated: false

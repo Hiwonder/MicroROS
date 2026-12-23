@@ -1,0 +1,45 @@
+menu "Wi-Fi"
+
+    config ESPModule_WIFI_SSID
+        string "SoftAP SSID"
+        default "HW_P4C5_CAM"
+        help
+            SSID (network name) to set up the softAP with.
+
+    config ESPModule_WIFI_PASSWORD
+        string "SoftAP Password"
+        default "hiwonder"
+        help
+            WiFi password (WPA or WPA2) for the example to use for the softAP.
+
+    config ESPModule_MAXIMUM_RETRY
+        int "Maximum retry"
+        default 5
+        help
+            Set the Maximum retry to avoid station reconnecting to the AP unlimited when the AP is really inexistent.
+
+    config ESP_MAX_STA_CONN
+        int "Maximal STA connections"
+        default 4
+        help
+            Max number of the STA connects to AP.
+
+    config ESP_ENABLE_DHCP_CAPTIVEPORTAL
+        bool "DHCP Captive portal"
+        default y
+        help
+            Enables more modern DHCP-based Option 114 to provide clients with the captive portal URI
+
+    config EXAMPLE_SCAN_LIST_SIZE
+        int "Max size of scan list"
+        range 0 80
+        default 50
+        help
+            The size of array that will be used to retrieve the list of access points.
+
+    config EXAMPLE_MDNS_HOST_NAME
+        string "mDNS Host Name"
+        default "dashboard"
+        help
+            Users can access the device via "http://<hostname>.local" on the LAN.
+endmenu # Wi-Fi

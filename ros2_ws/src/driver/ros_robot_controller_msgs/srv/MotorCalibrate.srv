@@ -1,0 +1,11 @@
+# /esp32/calibration — 电机自动校准
+# mask: bit0~3 = M1~M4；0x00=只查询；0xFF/0x0F=四路全部
+uint8 mask
+---
+bool success
+# 0=空闲 1=校准中 2=已完成
+uint8 state
+uint16[4] min_start
+uint16[4] min_run
+int16[4] ff_x10
+string message

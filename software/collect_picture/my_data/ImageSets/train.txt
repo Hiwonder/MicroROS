@@ -1,0 +1,12 @@
+/home/ubuntu/software/collect_picture/my_data/JPEGImages/image_9.jpg
+/home/ubuntu/software/collect_picture/my_data/JPEGImages/image_3.jpg
+/home/ubuntu/software/collect_picture/my_data/JPEGImages/image_6.jpg
+/home/ubuntu/software/collect_picture/my_data/JPEGImages/image_4.jpg
+/home/ubuntu/software/collect_picture/my_data/JPEGImages/image_1.jpg
+/home/ubuntu/software/collect_picture/my_data/JPEGImages/image_5.jpg
+/home/ubuntu/software/collect_picture/my_data/JPEGImages/image_30.jpg
+/home/ubuntu/software/collect_picture/my_data/JPEGImages/image_29.jpg
+/home/ubuntu/software/collect_picture/my_data/JPEGImages/image_7.jpg
+/home/ubuntu/software/collect_picture/my_data/JPEGImages/image_31.jpg
+/home/ubuntu/software/collect_picture/my_data/JPEGImages/image_8.jpg
+/home/ubuntu/software/collect_picture/my_data/JPEGImages/image_10.jpg

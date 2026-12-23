@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MicroROS 三轮差速小车
+  +X forward = camera; caster at rear (-X)
+  Frame: ROS (X forward, Y left, Z up), meters
+-->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:arg name="meshes" default="package://microros_description/meshes"/>
+  <xacro:property name="mesh_pkg" value="$(arg meshes)"/>
+  <xacro:property name="M_PI" value="3.1415926535897931"/>
+
+  <xacro:include filename="materials.xacro"/>
+
+  <link name="base_footprint"/>
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.033175" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.018640 0.000000 0.040802" rpy="0 0 0"/>
+      <mass value="1.5"/>
+      <inertia
+        ixx="4.036853e-03" ixy="0" ixz="0"
+        iyy="1.243040e-02" iyz="0"
+        izz="1.100079e-02"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="${mesh_pkg}/base_link.STL"/>
+      </geometry>
+      <material name="darkgray"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="${mesh_pkg}/base_link.STL"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <link name="wheel_l_link">
+    <inertial>
+      <origin xyz="0.000000 -0.002090 0.000000" rpy="0 0 0"/>
+      <mass value="0.08"/>
+      <inertia
+        ixx="2.811582e-05" ixy="0" ixz="0"
+        iyy="4.402275e-05" iyz="0"
+        izz="2.811582e-05"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="${mesh_pkg}/wheel_l_link.STL"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="${mesh_pkg}/wheel_l_link.STL"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="wheel_l_joint" type="continuous">
+    <origin xyz="0.000000 0.060963 0.000000" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="wheel_l_link"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <link name="wheel_r_link">
+    <inertial>
+      <origin xyz="0.000000 0.002090 0.000000" rpy="0 0 0"/>
+      <mass value="0.08"/>
+      <inertia
+        ixx="2.811582e-05" ixy="0" ixz="0"
+        iyy="4.402275e-05" iyz="0"
+        izz="2.811582e-05"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="${mesh_pkg}/wheel_r_link.STL"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="${mesh_pkg}/wheel_r_link.STL"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="wheel_r_joint" type="continuous">
+    <origin xyz="0.000000 -0.060963 0.000000" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="wheel_r_link"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <link name="lidar_link"/>
+  <joint name="lidar_joint" type="fixed">
+    <origin xyz="-0.055925 0 0.106070" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+  </joint>
+
+  <link name="lidar_frame"/>
+  <joint name="lidar_frame_joint" type="fixed">
+    <parent link="lidar_link"/>
+    <child link="lidar_frame"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- IMU body: chip X/Y are 90° off robot; yaw=-90° matches REP-103 -->
+  <link name="imu_link"/>
+  <joint name="imu_joint" type="fixed">
+    <origin xyz="0 0 0.065" rpy="0 0 ${-M_PI/2}"/>
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+  </joint>
+
+  <!-- Single USB camera (ESP32 /usb_cam/image_raw). Body frame: +X look-forward. -->
+  <link name="usb_cam"/>
+  <joint name="usb_cam_joint" type="fixed">
+    <origin xyz="0.040 0 0.071" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="usb_cam"/>
+  </joint>
+
+</robot>

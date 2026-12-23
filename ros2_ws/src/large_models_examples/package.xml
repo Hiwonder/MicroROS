@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>large_models_examples</name>
+  <version>0.0.0</version>
+  <description>Large model application examples.</description>
+  <maintainer email="1270161395@qq.com">ubuntu</maintainer>
+  <license>TODO: License declaration</license>
+
+  <exec_depend>large_models</exec_depend>
+  <exec_depend>large_models_msgs</exec_depend>
+  <depend>cv_bridge</depend>
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+  <exec_depend>sdk</exec_depend>
+</package>

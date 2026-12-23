@@ -1,0 +1,10 @@
+pyserial
+wave
+psutil
+webrtcvad
+numpy
+sounddevice
+soundfile
+openai
+librosa
+dashscope

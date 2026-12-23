@@ -1,0 +1,159 @@
+menu "camera"
+    choice CAMERA_MODULE
+        prompt "Camera module pin mapping"
+        default CAMERA_MODULE_ESP_S3_EYE
+        help
+            Select the camera module pin mapping. The selected symbol is matched
+            in main/inc/hiwonder_camera.h and consumed by register_camera()
+            (camera.c) to fill camera_config_t.
+
+            Add a new module by adding another config entry here together with a
+            matching #elif branch in main/inc/hiwonder_camera.h.
+
+        config CAMERA_MODULE_ESP_S3_EYE
+            bool "ESP-S3-EYE"
+
+        config CAMERA_MODULE_ESP_S3_HIWONDER
+            bool "ESP-S3-HIWONDER (4.SCH_S3-Cam V1.0)"
+
+        config CAMERA_MODULE_CUSTOM
+            bool "Custom pin mapping"
+    endchoice
+
+    if CAMERA_MODULE_CUSTOM
+        config CAMERA_PIN_PWDN
+            int "PWDN GPIO (-1 if not connected)"
+            range -1 48
+            default -1
+
+        config CAMERA_PIN_RESET
+            int "RESET GPIO (-1 if not connected)"
+            range -1 48
+            default -1
+
+        config CAMERA_PIN_XCLK
+            int "XCLK GPIO"
+            range -1 48
+            default 15
+
+        config CAMERA_PIN_SIOD
+            int "SIOD (SCCB SDA) GPIO"
+            range -1 48
+            default 4
+
+        config CAMERA_PIN_SIOC
+            int "SIOC (SCCB SCL) GPIO"
+            range -1 48
+            default 5
+
+        config CAMERA_PIN_Y9
+            int "D7 / Y9 GPIO"
+            range -1 48
+            default 16
+
+        config CAMERA_PIN_Y8
+            int "D6 / Y8 GPIO"
+            range -1 48
+            default 17
+
+        config CAMERA_PIN_Y7
+            int "D5 / Y7 GPIO"
+            range -1 48
+            default 18
+
+        config CAMERA_PIN_Y6
+            int "D4 / Y6 GPIO"
+            range -1 48
+            default 12
+
+        config CAMERA_PIN_Y5
+            int "D3 / Y5 GPIO"
+            range -1 48
+            default 10
+
+        config CAMERA_PIN_Y4
+            int "D2 / Y4 GPIO"
+            range -1 48
+            default 8
+
+        config CAMERA_PIN_Y3
+            int "D1 / Y3 GPIO"
+            range -1 48
+            default 9
+
+        config CAMERA_PIN_Y2
+            int "D0 / Y2 GPIO"
+            range -1 48
+            default 11
+
+        config CAMERA_PIN_VSYNC
+            int "VSYNC GPIO"
+            range -1 48
+            default 6
+
+        config CAMERA_PIN_HREF
+            int "HREF GPIO"
+            range -1 48
+            default 7
+
+        config CAMERA_PIN_PCLK
+            int "PCLK GPIO"
+            range -1 48
+            default 13
+    endif # CAMERA_MODULE_CUSTOM
+
+    config EXAMPLE_ENABLE_CAM_SENSOR_PIC_VFLIP
+        bool "Enable vertical image flip"
+        default n
+        help
+            Enable vertical (top-to-bottom) flipping of camera images.
+
+            When enabled, the camera sensor will flip images vertically,
+            effectively rotating them 180 degrees around the horizontal axis.
+
+            Use cases:
+            - Correct image orientation when camera is mounted upside down
+            - Match expected image orientation for display or processing
+            - Compensate for mechanical mounting constraints
+
+            Note: This is implemented at the sensor level and does not
+            require additional CPU processing or memory bandwidth.
+
+    config EXAMPLE_ENABLE_CAM_SENSOR_PIC_HFLIP
+        bool "Enable horizontal image flip"
+        default n
+        help
+            Enable horizontal (left-to-right) flipping of camera images.
+
+            When enabled, the camera sensor will flip images horizontally,
+            creating a mirror effect like looking into a mirror.
+
+            Use cases:
+            - Create mirror-like preview for user-facing cameras
+            - Correct image orientation for specific mounting configurations
+            - Match expected image orientation for certain applications
+
+            Note: This is implemented at the sensor level and does not
+            require additional CPU processing or memory bandwidth.
+
+    config EXAMPLE_JPEG_COMPRESSION_QUALITY
+        int "JPEG quality"
+        default 80
+        range 0 100
+        help
+            JPEG image quality percentage (0-100).
+            Higher value means higher image quality and larger output;
+            lower value means smaller output image size.
+
+            Recommended: 80 for balanced quality and performance.
+
+    config EXAMPLE_HTTP_PART_BOUNDARY
+        string "HTTP part boundary"
+        default "123456789000000000000987654321"
+        help
+            HTTP multipart boundary string used for MJPEG streaming.
+            
+            This boundary separates different parts in the HTTP multipart response.
+            Must be unique and not appear in the video data. The default value
+            is designed to be unique and safe for most applications.
+endmenu # camera

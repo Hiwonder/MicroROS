@@ -1,0 +1,13 @@
+menu "micro-ROS basic example"
+
+config MICRO_ROS_APP_STACK
+    int "micro-ROS task stack size (bytes)"
+    default 16000
+    range 8192 65536
+
+config MICRO_ROS_APP_TASK_PRIO
+    int "micro-ROS task priority"
+    default 5
+    range 1 24
+
+endmenu

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>配置已生效 - micro-ROS</title>
+    <meta http-equiv="Content-Security-Policy" content="referrer no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>
+        :root {
+            --primary-orange: #F98E27;
+            --primary-orange-light: rgba(249, 142, 39, 0.1);
+            --primary-orange-glow: rgba(249, 142, 39, 0.32);
+            --bg-body: #F4F6FA;
+            --bg-card: #FFFFFF;
+            --border-subtle: #E2E8F0;
+            --text-primary: #0F172A;
+            --text-secondary: #475569;
+            --text-muted: #64748B;
+            --radius-md: 14px;
+            --radius-lg: 20px;
+            --radius-full: 9999px;
+            --shadow-card: 0 12px 36px rgba(15, 23, 42, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px 16px;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 460px;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+            text-align: center;
+            padding: 42px 32px 36px;
+            position: relative;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .brand-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #E27A17, #F98E27, #FFBA66);
+        }
+
+        .icon-circle {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 20px;
+            border-radius: var(--radius-full);
+            background: linear-gradient(135deg, #F98E27 0%, #E27A17 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #FFFFFF;
+            box-shadow: 0 8px 24px var(--primary-orange-glow);
+            animation: bounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes bounce {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .icon-circle svg {
+            width: 36px;
+            height: 36px;
+            fill: currentColor;
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .countdown-box {
+            background: #FFF9F2;
+            border: 1px solid rgba(249, 142, 39, 0.25);
+            border-radius: var(--radius-md);
+            padding: 16px 20px;
+            margin-bottom: 24px;
+        }
+
+        .countdown-num {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--primary-orange);
+            line-height: 1.1;
+            margin-bottom: 4px;
+        }
+
+        .countdown-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .progress-bar-wrap {
+            height: 6px;
+            background: #E2E8F0;
+            border-radius: var(--radius-full);
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #E27A17, #F98E27);
+            border-radius: var(--radius-full);
+            transition: width 1s linear;
+        }
+
+        .tips {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="brand-bar"></div>
+        <div class="icon-circle">
+            <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        </div>
+        <h1 id="title">配置已保存</h1>
+        <p class="desc" id="desc">设备正在应用新设置并重新启动...</p>
+
+        <div class="countdown-box">
+            <div class="countdown-num" id="countdown">3</div>
+            <div class="countdown-sub" id="countdown_sub">秒后设备自动重启并运行 micro-ROS</div>
+            <div class="progress-bar-wrap">
+                <div class="progress-bar" id="progress_bar"></div>
+            </div>
+        </div>
+
+        <p class="tips" id="tips">如果配置的是 AP 模式，可通过密码 hiwonder 直连；若为 STA 模式，请确保外部网络畅通。</p>
+    </div>
+
+    <script>
+        const translations = {
+            'zh-CN': {
+                title: '配置已保存',
+                desc_ap: 'AP 直连模式配置已保存，设备无需重启即可继续运行。',
+                desc_sta: '目标 Wi-Fi 已验证，网络参数已保存，设备即将重启。',
+                desc_default: '设备正在应用新设置并重新启动...',
+                countdownSub: (s) => `${s} 秒后设备自动重启并运行 micro-ROS`,
+                tips_ap: '请保持连接 ESP32 热点（密码: hiwonder），可返回 192.168.4.1 继续配置。',
+                tips_sta: '重启后设备将自动加入局域网，请确保目标 Wi-Fi 路由器正常工作。'
+            },
+            'en-US': {
+                title: 'Settings Saved',
+                desc_ap: 'AP Direct Mode settings saved. No reboot is required.',
+                desc_sta: 'Target Wi-Fi validated and settings saved. The device will now reboot.',
+                desc_default: 'The device is applying settings and restarting...',
+                countdownSub: (s) => `Rebooting in ${s}s to run micro-ROS`,
+                tips_ap: 'Stay connected to the ESP32 hotspot (password: hiwonder), then return to 192.168.4.1.',
+                tips_sta: 'Device will connect to your local LAN. Please make sure the Wi-Fi router is accessible.'
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const lang = urlParams.get('lang') || 'zh-CN';
+            const mode = urlParams.get('mode') || 'ap';
+            const t = translations[lang] || translations['zh-CN'];
+
+            document.getElementById('title').textContent = t.title;
+            if (mode === 'ap') {
+                document.getElementById('desc').textContent = t.desc_ap;
+                document.getElementById('tips').textContent = t.tips_ap;
+            } else {
+                document.getElementById('desc').textContent = t.desc_sta;
+                document.getElementById('tips').textContent = t.tips_sta;
+            }
+
+            if (mode === 'ap') {
+                // AP mode stays online so the user can continue configuring the device. / AP 模式保持在线，用户可继续配置设备。
+                document.querySelector('.countdown-box').style.display = 'none';
+                return;
+            }
+
+            let total = 3;
+            let count = 3;
+            const countdownElement = document.getElementById('countdown');
+            const countdownSub = document.getElementById('countdown_sub');
+            const progressBar = document.getElementById('progress_bar');
+
+            countdownSub.textContent = t.countdownSub(count);
+
+            setTimeout(() => {
+                progressBar.style.width = '33%';
+            }, 100);
+
+            const timer = setInterval(function() {
+                count--;
+                countdownElement.textContent = count;
+                countdownSub.textContent = t.countdownSub(count);
+
+                const progress = Math.min(100, Math.round(((total - count) / total) * 100));
+                progressBar.style.width = progress + '%';
+
+                if (count <= 0) {
+                    clearInterval(timer);
+                    fetch('/reboot', { method: 'POST' })
+                        .catch(error => console.error('Error:', error));
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

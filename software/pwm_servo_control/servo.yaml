@@ -1,0 +1,7 @@
+duration: 1.0
+
+servos:
+  1: {name: arm1, value: 1200, min: 900,  max: 2100}   # 臂抬
+  2: {name: arm2, value: 1500, min: 900,  max: 2500}   # 夹爪
+  3: {name: pan,  value: 1500, min: 900,  max: 2100}   # 摇头
+  4: {name: tilt, value: 1500, min: 1000, max: 2000}   # 点头

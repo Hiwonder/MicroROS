@@ -1,0 +1,9 @@
+# Device identity / auth (never commit)
+identity/
+devices/
+agents/
+logs/
+tasks/
+update-check.json
+*.sqlite
+*.sqlite-*

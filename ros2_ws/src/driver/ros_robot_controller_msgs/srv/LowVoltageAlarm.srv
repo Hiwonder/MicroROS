@@ -1,0 +1,12 @@
+# 字典字段（无 cmd）：
+#   enable — true/false 开启或关闭报警
+#   set    — 报警阈值 mV（如 9000）
+#   read   — 读状态填 "NULL"；其它操作填 ""
+# 解析：read=="NULL" → 读；elif set>0 → 设阈值；else → enable
+bool enable
+uint16 set
+string read
+---
+# 响应：当前 enable 与阈值 set（mV）
+bool enable
+uint16 set

@@ -1,0 +1,9 @@
+# 摄像头设置请求：留默认值表示"该项不改"。
+# Camera settings request; the default value means "leave unchanged".
+uint16 quality   # 0 = 不改；1~100 = 设置 JPEG 图像质量
+string ros_ip    # "" = 不改；否则写入摄像头保存的 agent IP
+uint16 ros_port  # 0 = 不改
+int32 ros_id     # -1 = 不改（与摄像头协议的"未设置"哨兵一致）
+---
+bool success
+string message

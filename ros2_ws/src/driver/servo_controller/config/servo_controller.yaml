@@ -1,0 +1,11 @@
+/**:
+  ros__parameters:
+    base_frame: ''
+
+    joints:
+      arm1: { id: 1, init: 1200, min: 900,  max: 2100, angle_range: 180 }
+      arm2: { id: 2, init: 1500, min: 900,  max: 2500, angle_range: 180 }
+      pan:  { id: 3, init: 1500, min: 900,  max: 2100, angle_range: 180 }
+      tilt: { id: 4, init: 1500, min: 1000, max: 2000, angle_range: 180 }
+
+    arm_servo_ids: [1, 2, 3, 4]

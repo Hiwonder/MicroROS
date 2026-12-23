@@ -1,0 +1,18 @@
+[Unit]
+Description=Phone App device discovery (ens33)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Restart=always
+RestartSec=5
+Environment=APP_DISCOVER_IFACE=ens33
+Environment=APP_DISCOVER_PORT=9027
+ExecStart=/usr/bin/python3 /home/ubuntu/ros2_ws/src/bringup/scripts/find_device.py
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
