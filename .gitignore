@@ -1,0 +1,74 @@
+# Build artifacts (ROS 2 / colcon / CMake)
+**/build/
+**/install/
+**/log/
+deps/
+refs/
+
+# VCS leftovers
+**/.git/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+venv/
+.venv/
+
+# ESP-IDF build & component cache
+**/managed_components/
+**/dependencies.lock
+firmware/**/sdkconfig
+firmware/**/sdkconfig.old
+firmware/**/esp32_toolchain.cmake
+firmware/esp32s3_uno/components/micro_ros_espidf_component/micro_ros_dev/
+firmware/esp32s3_uno/components/micro_ros_espidf_component/micro_ros_src/
+firmware/esp32s3_uno/components/micro_ros_espidf_component/include/
+firmware/esp32s3_uno/components/micro_ros_espidf_component/*.a
+
+# Frontend dependencies
+**/node_modules/
+
+# Logs / OS / IDE
+*.log
+*.tmp
+*.bak
+*.bak-*
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.cache
+core
+**/core
+.vscode/
+.idea/
+
+# Secrets & local overrides
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+**/config.local.py
+
+# Explicitly excluded large / unrelated trees
+third_party/third_party_ros2/nlopt/
+third_party/third_party_ros2/ws_moveit/
+ros2_ws/src/large_models_examples/large_models_examples/resources/
+
+# Duplicates of top-level dirs (use repo-root software/ / third_party/)
+ros2_ws/software/
+ros2_ws/third_party/
+ros2_ws/wifi_manager/
+
+# Local msg dump (not tracked)
+esp32话题服务/
+
+# OpenClaw local secrets / runtime
+.openclaw/identity/
+.openclaw/devices/
+.openclaw/agents/
+.openclaw/logs/
+.openclaw/tasks/
+.openclaw/update-check.json
