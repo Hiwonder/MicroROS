@@ -1,0 +1,78 @@
+menu "micro-ROS camera bridge"
+
+    config ESP_CAM_ROS_ENABLE
+        bool "Publish camera frames over micro-ROS"
+        default y
+        help
+            Publish captured frames to a ROS 2 agent through micro-ROS.
+            The bridge uses its own UDP custom transport and a dedicated task,
+            so the MJPEG web stream keeps running unchanged.
+
+    if ESP_CAM_ROS_ENABLE
+
+    config ESP_CAM_ROS_NODE_NAME
+        string "micro-ROS node name"
+        default "esp32p4_camera"
+
+    config ESP_CAM_ROS_FRAME_ID
+        string "frame_id carried in published image headers"
+        default "camera"
+
+    config ESP_CAM_ROS_PUBLISH_IMAGE
+        bool "Publish sensor_msgs/Image (raw rgb8)"
+        default n
+        help
+            Convert every accepted frame from RGB565 to rgb8 on the flight path.
+            At 800x600 one message carries 1440000 bytes, which the agent has to
+            reassemble from more than a thousand fragments; that transfer does
+            not complete in practice. Enable it together with a decimation step
+            of 2 or more, or use CompressedImage instead.
+
+    config ESP_CAM_ROS_IMAGE_TOPIC
+        string "sensor_msgs/Image topic"
+        default "/esp32_camera/image"
+
+    config ESP_CAM_ROS_IMAGE_DECIMATION
+        int "sensor_msgs/Image decimation step (1 keeps every pixel)"
+        depends on ESP_CAM_ROS_PUBLISH_IMAGE
+        default 1
+        range 1 4
+        help
+            Keep every Nth pixel of every Nth row when building the Image
+            message. Step 2 turns 800x600 into 400x300 and cuts the payload to
+            a quarter, which raises the achievable frame rate. The MJPEG stream
+            keeps the full resolution either way.
+
+    config ESP_CAM_ROS_PUBLISH_COMPRESSED
+        bool "Publish sensor_msgs/CompressedImage (hardware JPEG)"
+        default y
+        help
+            Reuse the hardware JPEG produced for the MJPEG stream, which keeps
+            the payload around a few tens of kilobytes instead of megabytes.
+
+    config ESP_CAM_ROS_COMPRESSED_TOPIC
+        string "sensor_msgs/CompressedImage topic"
+        default "/esp32_camera/image_compressed"
+
+    config ESP_CAM_ROS_MAX_FPS
+        int "Maximum publish rate (frames per second)"
+        default 5
+        range 1 30
+        help
+            Upper bound on frames handed to the bridge per second. Frames that
+            arrive while the publisher is busy are dropped, which keeps latency
+            flat instead of queuing stale frames.
+
+    config ESP_CAM_ROS_TASK_STACK
+        int "micro-ROS camera task stack size (bytes)"
+        default 12288
+        range 6144 65536
+
+    config ESP_CAM_ROS_TASK_PRIO
+        int "micro-ROS camera task priority"
+        default 4
+        range 1 24
+
+    endif # ESP_CAM_ROS_ENABLE
+
+endmenu # micro-ROS camera bridge

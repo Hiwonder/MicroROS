@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<!-- Serve the bilingual Wi-Fi provisioning interface. / 提供中英双语 Wi-Fi 配网页面。 -->
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>micro-ROS Wi-Fi 配置</title>
+    <meta http-equiv="Content-Security-Policy" content="referrer no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>
+        :root {
+            /* 精准 ESP32 橙色 #F98E27。 / Precise ESP32 orange #F98E27. */
+            --primary-orange: #F98E27;
+            --primary-orange-hover: #FFA245;
+            --primary-orange-active: #E27A17;
+            --primary-orange-light: rgba(249, 142, 39, 0.1);
+            --primary-orange-glow: rgba(249, 142, 39, 0.32);
+            --primary-orange-border: rgba(249, 142, 39, 0.3);
+
+            /* 白色底色体系。 / White background palette. */
+            --bg-body: #F4F6FA;
+            --bg-card: #FFFFFF;
+            --bg-card-sub: #F8FAFD;
+            --bg-input: #FFFFFF;
+            --border-subtle: #E2E8F0;
+            --border-input: #CBD5E1;
+            --border-focus: #F98E27;
+
+            /* 深黑/碳黑主文本体系。 / Deep black and carbon-black text palette. */
+            --text-primary: #0F172A;
+            --text-secondary: #475569;
+            --text-muted: #64748B;
+            --text-danger: #EF4444;
+            --text-success: #10B981;
+
+            /* 圆角系统。 / Border-radius system. */
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 20px;
+            --radius-full: 9999px;
+
+            --shadow-card: 0 12px 36px rgba(15, 23, 42, 0.08);
+            --shadow-sub: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 24px 16px 48px;
+            line-height: 1.5;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 620px;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+            position: relative;
+            transition: max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .app-container.mode-sta-active {
+            max-width: 960px;
+        }
+
+        .brand-bar {
+            height: 4px;
+            background: linear-gradient(90deg, #E27A17, #F98E27, #FFBA66);
+        }
+
+        /* 头部全新布局：仅保留 micro-ROS，更简洁大气。 / New header layout: retain only micro-ROS for a cleaner presentation. */
+        .app-header {
+            padding: 20px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-subtle);
+            background: linear-gradient(180deg, rgba(249, 142, 39, 0.05) 0%, transparent 100%);
+        }
+
+        .brand-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, #F98E27 0%, #E27A17 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #FFFFFF;
+            box-shadow: 0 4px 14px var(--primary-orange-glow);
+            flex-shrink: 0;
+        }
+
+        .brand-logo svg {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+        }
+
+        .brand-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: 0.5px;
+        }
+
+        .lang-picker select {
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-full);
+            padding: 7px 14px;
+            font-size: 12px;
+            font-weight: 500;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .lang-picker select:hover,
+        .lang-picker select:focus {
+            border-color: var(--primary-orange);
+            color: var(--text-primary);
+        }
+
+        .nav-tabs {
+            display: flex;
+            padding: 12px 24px;
+            gap: 10px;
+            background: #F8FAFC;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px 18px;
+            border-radius: var(--radius-full);
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tab-btn svg {
+            width: 17px;
+            height: 17px;
+            fill: currentColor;
+            opacity: 0.85;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(0, 0, 0, 0.04);
+        }
+
+        .tab-btn.active {
+            background: var(--primary-orange);
+            color: #FFFFFF;
+            box-shadow: 0 4px 14px var(--primary-orange-glow);
+        }
+
+        .tab-btn.active svg {
+            opacity: 1;
+        }
+
+        .tab-panel {
+            display: none;
+            padding: 24px;
+        }
+
+        .tab-panel.active {
+            display: block;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 模式切换器（AP 模式与 STA 模式）。 / Mode switcher (AP mode versus STA mode). */
+        .mode-selector-wrapper {
+            margin-bottom: 22px;
+        }
+
+        .mode-selector {
+            display: flex;
+            background: #E2E8F0;
+            border-radius: var(--radius-full);
+            padding: 4px;
+            gap: 4px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 10px 16px;
+            border-radius: var(--radius-full);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .mode-btn-icon {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+            flex-shrink: 0;
+        }
+
+        .mode-btn-text {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+
+        .mode-main {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .mode-sub {
+            font-size: 12px;
+            opacity: 0.85;
+        }
+
+        .mode-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .mode-btn.active {
+            background: #FFFFFF;
+            color: var(--primary-orange);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        /* AP 直连模式下的说明卡片。 / Description card for AP direct mode. */
+        .ap-info-card {
+            background: #FFFDF9;
+            border: 1px solid rgba(249, 142, 39, 0.25);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            margin-bottom: 20px;
+        }
+
+        .ap-info-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .ap-info-icon {
+            width: 22px;
+            height: 22px;
+            fill: var(--primary-orange);
+        }
+
+        .ap-info-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .ap-info-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-bottom: 14px;
+        }
+
+        .ap-param-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 10px;
+        }
+
+        .ap-param-item {
+            background: #FFFFFF;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px;
+        }
+
+        .ap-param-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+
+        .ap-param-value {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+            font-family: monospace;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pwd-badge {
+            background: var(--primary-orange-light);
+            color: var(--primary-orange);
+            padding: 2px 8px;
+            border-radius: var(--radius-full);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        /* STA 模式的双栏网格。 / Two-column grid for STA mode. */
+        .wifi-grid-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .wifi-form-col {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0;
+            width: 100%;
+        }
+
+        .wifi-scan-col {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            width: 100%;
+        }
+
+        .section-box {
+            background: var(--bg-card-sub);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle);
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-sub);
+        }
+
+        .scan-box {
+            margin-bottom: 0;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            width: 100%;
+            min-width: 0;
+            height: 100%;
+            min-height: 480px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title-icon {
+            color: var(--primary-orange);
+            display: flex;
+        }
+
+        .section-title-icon svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .form-label .extra-tag {
+            font-size: 11px;
+            color: var(--primary-orange);
+            background: var(--primary-orange-light);
+            padding: 2px 9px;
+            border-radius: var(--radius-full);
+            font-weight: 600;
+            border: 1px solid var(--primary-orange-border);
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="number"],
+        select {
+            width: 100%;
+            height: 46px;
+            padding: 0 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-input);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            color: var(--text-primary);
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus,
+        input[type="number"]:focus,
+        select:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--primary-orange-light);
+            background: #FFFFFF;
+        }
+
+        .input-icon-btn {
+            position: absolute;
+            right: 10px;
+            height: 32px;
+            width: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: color 0.2s;
+        }
+
+        .input-icon-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .input-icon-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        /* ROS_DOMAIN_ID 状态检测卡片与折叠配置。 / ROS_DOMAIN_ID status card and collapsible configuration. */
+        .domain-id-card {
+            background: #FFF9F2;
+            border: 1.5px solid rgba(249, 142, 39, 0.35);
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+            margin-top: 18px;
+            margin-bottom: 20px;
+        }
+
+        /* 配置读取完成前隐藏状态徽章，避免首屏先显示“未设置 ID”再跳转到真实值。 */
+        .domain-id-card.domain-loading .domain-badge {
+            visibility: hidden;
+        }
+
+        .domain-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .domain-title-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .domain-title {
+            color: var(--primary-orange);
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 0.3px;
+        }
+
+        .domain-badge {
+            font-size: 12px;
+            padding: 3px 10px;
+            border-radius: var(--radius-full);
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .domain-badge.unset {
+            background: #FEF2F2;
+            color: var(--text-danger);
+            border: 1px solid #FECACA;
+        }
+
+        .domain-badge.set {
+            background: #ECFDF5;
+            color: #047857;
+            border: 1px solid #A7F3D0;
+        }
+
+        /* micro-ROS 通信模式当前状态卡片 */
+        .current-mode-card {
+            background: #FFF9F2;
+            border: 1.5px solid rgba(249, 142, 39, 0.35);
+            border-radius: var(--radius-md);
+            padding: 12px 18px;
+            margin-bottom: 18px;
+        }
+
+        .current-mode-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .current-mode-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot-pulse {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background-color: #10B981;
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulseGreen 2s infinite;
+        }
+
+        @keyframes pulseGreen {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        .current-mode-title {
+            color: var(--primary-orange);
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .current-mode-badge {
+            font-size: 12px;
+            padding: 3px 10px;
+            border-radius: var(--radius-full);
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            background: #ECFDF5;
+            color: #047857;
+            border: 1px solid #A7F3D0;
+        }
+
+        .btn-edit-domain {
+            background: #FFFFFF;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: var(--radius-full);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        .btn-edit-domain:hover {
+            color: var(--primary-orange);
+            border-color: var(--primary-orange);
+            background: #FFF7ED;
+        }
+
+        .btn-edit-domain svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+
+        .domain-config-body {
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .form-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            line-height: 1.45;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .toggle-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .toggle-info {
+            padding-right: 14px;
+        }
+
+        .toggle-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .toggle-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #CBD5E1;
+            transition: .25s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: var(--radius-full);
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .25s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary-orange);
+        }
+
+        input:focus + .slider {
+            box-shadow: 0 0 1px var(--primary-orange);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        .btn-primary {
+            width: 100%;
+            height: 50px;
+            background: linear-gradient(135deg, #F98E27 0%, #E27A17 100%);
+            color: #FFFFFF;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            box-shadow: 0 6px 18px var(--primary-orange-glow);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(249, 142, 39, 0.42);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-radius: 50%;
+            border-top-color: #FFFFFF;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-banner {
+            display: none;
+            background: #FEF2F2;
+            border: 1px solid #FCA5A5;
+            color: var(--text-danger);
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 18px;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .error-banner.show {
+            display: flex;
+        }
+
+        .saved-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .saved-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: #FFFFFF;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            transition: all 0.2s;
+        }
+
+        .saved-item:hover {
+            border-color: var(--primary-orange);
+            background: #FFFDF9;
+        }
+
+        .saved-ssid {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        .saved-ssid svg {
+            width: 16px;
+            height: 16px;
+            fill: var(--primary-orange);
+        }
+
+        .saved-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            background: var(--bg-body);
+            color: var(--text-primary);
+        }
+
+        .icon-btn.delete:hover {
+            background: #FEE2E2;
+            color: var(--text-danger);
+        }
+
+        .icon-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+        /* 搜索框与热点列表区域。 / Search box and access-point list area. */
+        .ap-list-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .filter-wrapper {
+            position: relative;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+        }
+
+        .filter-icon {
+            position: absolute;
+            left: 12px;
+            width: 16px;
+            height: 16px;
+            fill: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .filter-wrapper input {
+            padding-left: 36px !important;
+            height: 38px !important;
+            font-size: 13px !important;
+            border-radius: var(--radius-md) !important;
+            background: #FFFFFF !important;
+        }
+
+        .refresh-btn {
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-full);
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .refresh-btn:hover {
+            color: var(--primary-orange);
+            border-color: var(--primary-orange);
+            transform: rotate(45deg);
+        }
+
+        .refresh-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--primary-orange);
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 0 rgba(249, 142, 39, 0.7);
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(249, 142, 39, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(249, 142, 39, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(249, 142, 39, 0); }
+        }
+
+        .scan-box .ap-list {
+            flex: 1 1 0;
+            width: 100%;
+            min-width: 0;
+            min-height: 0;
+            max-height: none;
+            overflow-y: auto;
+            padding-right: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+        }
+
+        .scan-box .ap-list::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .scan-box .ap-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .scan-box .ap-list::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: var(--radius-full);
+        }
+
+        .scan-box .ap-list::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+
+        .ap-item {
+            display: flex;
+            width: 100%;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            background: #FFFFFF;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-sub);
+        }
+
+        .ap-item:hover {
+            background: #FFFDF9;
+            border-color: var(--primary-orange);
+            transform: translateX(3px);
+            box-shadow: 0 4px 12px rgba(249, 142, 39, 0.12);
+        }
+
+        .ap-item-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            overflow: hidden;
+        }
+
+        .ap-ssid {
+            font-size: 14px;
+            color: var(--text-primary);
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ap-item-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        /* 频段角标：2.4G 用中性色，5G 用绿色以区分。 */
+        /* Band badge: neutral for 2.4 GHz, green for 5 GHz. */
+        .ap-band-tag {
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1;
+            padding: 3px 7px;
+            border-radius: var(--radius-full);
+            background: var(--bg-card-sub);
+            color: var(--text-muted);
+            border: 1px solid var(--border-subtle);
+            flex-shrink: 0;
+        }
+
+        .ap-band-tag.band-5g {
+            background: rgba(16, 185, 129, 0.12);
+            color: #047857;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        .ap-signal {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 14px;
+        }
+
+        .ap-signal-bar {
+            width: 3px;
+            background: #CBD5E1;
+            border-radius: 1px;
+        }
+
+        .ap-signal-bar.active {
+            background: var(--primary-orange);
+        }
+
+        .ap-signal-bar:nth-child(1) { height: 4px; }
+        .ap-signal-bar:nth-child(2) { height: 7px; }
+        .ap-signal-bar:nth-child(3) { height: 10px; }
+        .ap-signal-bar:nth-child(4) { height: 14px; }
+
+        .ap-auth-icon {
+            color: var(--text-muted);
+            display: flex;
+        }
+
+        .ap-auth-icon svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+        .toast {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: #0F172A;
+            color: #FFFFFF;
+            border: 1px solid var(--primary-orange);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+            padding: 12px 24px;
+            border-radius: var(--radius-full);
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast-icon {
+            color: var(--primary-orange);
+            display: flex;
+        }
+
+        .toast-icon svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        /* 高级选项居中精致布局。 / Centered refined layout for advanced options. */
+        #advanced-tab .section-box {
+            max-width: 580px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* 移动端响应式适配。 / Responsive adaptation for mobile devices. */
+        @media (max-width: 820px) {
+            .app-container {
+                max-width: 100% !important;
+            }
+            .wifi-grid-layout {
+                grid-template-columns: 1fr;
+            }
+            .scan-box {
+                min-height: auto;
+            }
+            .scan-box .ap-list {
+                max-height: 320px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="toast" id="toast">
+        <span class="toast-icon">
+            <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        </span>
+        <span id="toast_msg" data-lang="save_success">配置已保存成功</span>
+    </div>
+
+    <div class="app-container" id="app_container">
+        <div class="brand-bar"></div>
+
+        <!-- 头部：只保留 micro-ROS，简洁精致 -->
+        <header class="app-header">
+            <div class="brand-info">
+                <div class="brand-logo">
+                    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                </div>
+                <div class="brand-title">micro-ROS</div>
+            </div>
+            <div class="lang-picker">
+                <select id="language" onchange="changeLanguage()">
+                    <option value="zh-CN">简体中文</option>
+                    <option value="en-US">English</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- 标签页导航 -->
+        <nav class="nav-tabs">
+            <button type="button" class="tab-btn active" onclick="switchTab('wifi')" id="tab_btn_wifi">
+                <svg viewBox="0 0 24 24"><path d="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98A16.88 16.88 0 0 0 12 4zm0 3c3.8 0 7.27 1.44 9.9 3.82L12 18.78 2.1 10.82C4.73 8.44 8.2 7 12 7z"/></svg>
+                <span data-lang="wifi_tab">Wi-Fi 配置</span>
+            </button>
+            <button type="button" class="tab-btn" onclick="switchTab('transport')" id="tab_btn_transport">
+                <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm2 5h12v2H6zm3 5h6v2H9zM19 15l4 4-4 4v-3H9v-2h10v-3zM5 9L1 5l4-4v3h10v2H5V9z"/></svg>
+                <span data-lang="transport_tab">通信模式</span>
+            </button>
+            <button type="button" class="tab-btn" onclick="switchTab('advanced')" id="tab_btn_advanced">
+                <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                <span data-lang="advanced_tab">高级选项</span>
+            </button>
+        </nav>
+
+        <!-- WiFi 配置 主页面 -->
+        <div id="wifi-tab" class="tab-panel active">
+            <div class="error-banner" id="error_banner">
+                <svg style="width:18px;height:18px;fill:currentColor;flex-shrink:0" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                <span id="error"></span>
+            </div>
+
+            <!-- 模式切换：AP模式(直连模式) 与 STA模式(局域网模式) -->
+            <div class="mode-selector-wrapper">
+                <div class="mode-selector">
+                    <button type="button" class="mode-btn active" id="btn_mode_ap" onclick="selectWifiMode('ap')">
+                        <svg class="mode-btn-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93z"/></svg>
+                        <div class="mode-btn-text">
+                            <span class="mode-main" data-lang="mode_ap">AP 模式</span>
+                            <span class="mode-sub" data-lang="mode_ap_sub">(直连模式)</span>
+                        </div>
+                    </button>
+                    <button type="button" class="mode-btn" id="btn_mode_sta" onclick="selectWifiMode('sta')">
+                        <svg class="mode-btn-icon" viewBox="0 0 24 24"><path d="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98A16.88 16.88 0 0 0 12 4zm0 3c3.8 0 7.27 1.44 9.9 3.82L12 18.78 2.1 10.82C4.73 8.44 8.2 7 12 7z"/></svg>
+                        <div class="mode-btn-text">
+                            <span class="mode-main" data-lang="mode_sta">STA 模式</span>
+                            <span class="mode-sub" data-lang="mode_sta_sub">(局域网模式)</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- AP 直连模式视图 (默认视图) -->
+            <div id="view_ap_mode">
+                <div class="ap-info-card">
+                    <div class="ap-info-header">
+                        <svg class="ap-info-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93z"/></svg>
+                        <span class="ap-info-title" data-lang="ap_card_title">ESP32 独立热点 (直连模式)</span>
+                    </div>
+                    <div class="ap-param-grid">
+                        <div class="ap-param-item">
+                            <div class="ap-param-label" data-lang="ap_pwd_label">热点默认密码</div>
+                            <div class="ap-param-value"><span class="pwd-badge">hiwonder</span></div>
+                        </div>
+                        <div class="ap-param-item">
+                            <div class="ap-param-label" data-lang="ap_ip_label">后台配置地址</div>
+                            <div class="ap-param-value">192.168.149.1</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ROS_DOMAIN_ID 检测与修改组件 (AP模式) -->
+                <div class="domain-id-card domain-loading">
+                    <div class="domain-header">
+                        <div class="domain-title-left">
+                            <span class="domain-title">ROS_DOMAIN_ID</span>
+                            <span id="domain_badge_ap" class="domain-badge unset" data-lang="domain_unset">未设置 ID</span>
+                        </div>
+                        <button type="button" id="btn_edit_domain_ap" class="btn-edit-domain" onclick="toggleDomainConfig('ap')">
+                            <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                            <span class="btn-edit-text" data-lang="edit_btn">修改</span>
+                        </button>
+                    </div>
+
+                    <div id="domain_config_ap" class="domain-config-body" style="display: none;">
+                        <div class="input-wrapper" style="margin-top: 14px;">
+                            <input type="number" id="ros_domain_id_ap" min="0" max="232" step="1" value="0" placeholder="0" oninput="syncAllDomainId(this.value, 'ap')">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 热点模式下的 micro-ROS Agent 设置 / micro-ROS Agent settings used in hotspot mode -->
+                <div class="section-box" style="margin-bottom: 0;">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="section-title-icon">
+                                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                            </span>
+                            <span data-lang="agent_settings">micro-ROS Agent 设置</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" for="agent_ip_ap">
+                            <span data-lang="ap_agent_ip_label">micro-ROS Agent IP（热点直连）</span>
+                        </label>
+                        <div class="input-wrapper">
+                            <input type="text" id="agent_ip_ap" name="ap_agent_ip" placeholder="例如 192.168.149.2 (留空使用默认)" data-lang-placeholder="ap_agent_ip_placeholder" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn_submit_ap" class="btn-primary" style="margin-top: 18px;" onclick="submitAPMode()">
+                        <span class="btn-spinner" id="btn_spinner_ap"></span>
+                        <span id="btn_text_ap" data-lang-value="save_apply">保存并生效</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STA 局域网模式视图 (双栏网格布局) -->
+            <div id="view_sta_mode" style="display: none;">
+                <div class="wifi-grid-layout">
+                    <!-- 左栏：已保存网络与凭据设置表单 -->
+                    <div class="wifi-form-col">
+                        <!-- 已保存的 Wi-Fi 列表 -->
+                        <div id="saved_list_container" class="section-box" style="display: none;">
+                            <div class="section-header">
+                                <div class="section-title">
+                                    <span class="section-title-icon">
+                                        <svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+                                    </span>
+                                    <span data-lang="saved_wifi">已保存的 Wi-Fi</span>
+                                </div>
+                            </div>
+                            <ul id="saved_list" class="saved-list"></ul>
+                        </div>
+
+                        <!-- 配网与域设置表单 -->
+                        <form action="/submit" method="post" onsubmit="submitSTAMode(event)">
+                            <div class="section-box" style="margin-bottom: 0;">
+                                <div class="section-header">
+                                    <div class="section-title">
+                                        <span class="section-title-icon">
+                                            <svg viewBox="0 0 24 24"><path d="M12 3C6.95 3 3.15 4.85 0 7.23L12 22 24 7.25C20.85 4.87 17.05 3 12 3zm1 13h-2v-6h2v6zm0-8h-2V6h2v2z"/></svg>
+                                        </span>
+                                        <span data-lang="wifi_credentials">目标网络连接</span>
+                                    </div>
+                                </div>
+
+                                <!-- SSID -->
+                                <div class="form-group">
+                                    <label class="form-label" for="ssid">
+                                        <span data-lang="ssid_label">SSID (Wi-Fi 名称)</span>
+                                    </label>
+                                    <div class="input-wrapper">
+                                        <input type="text" id="ssid" name="ssid" required placeholder="请从右侧点击选择或直接输入" data-lang-placeholder="ssid_placeholder" autocomplete="off">
+                                    </div>
+                                </div>
+
+                                <!-- 密码 -->
+                                <div class="form-group">
+                                    <label class="form-label" for="password">
+                                        <span data-lang="password">Wi-Fi 密码</span>
+                                    </label>
+                                    <div class="input-wrapper">
+                                        <input type="password" id="password" name="password" placeholder="密码 (无密码可留空)" data-lang-placeholder="password_placeholder">
+                                        <button type="button" class="input-icon-btn" onclick="togglePasswordVisibility()" title="显示 / 隐藏密码" data-lang-title="toggle_password_title">
+                                            <svg id="eye_icon" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- micro-ROS Agent IP -->
+                                <div class="form-group">
+                                    <label class="form-label" for="agent_ip_sta">
+                                        <span data-lang="agent_ip_label">micro-ROS Agent IP</span>
+                                    </label>
+                                    <div class="input-wrapper">
+                                        <input type="text" id="agent_ip_sta" name="agent_ip" placeholder="例如 192.168.1.100 (留空使用默认)" data-lang-placeholder="agent_ip_placeholder" autocomplete="off">
+                                    </div>
+                                </div>
+
+                                <!-- ROS_DOMAIN_ID 检测与修改组件 (STA模式) -->
+                                <div class="domain-id-card domain-loading">
+                                    <div class="domain-header">
+                                        <div class="domain-title-left">
+                                            <span class="domain-title">ROS_DOMAIN_ID</span>
+                                            <span id="domain_badge_sta" class="domain-badge unset" data-lang="domain_unset">未设置 ID</span>
+                                        </div>
+                                        <button type="button" id="btn_edit_domain_sta" class="btn-edit-domain" onclick="toggleDomainConfig('sta')">
+                                            <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                                            <span class="btn-edit-text" data-lang="edit_btn">修改</span>
+                                        </button>
+                                    </div>
+
+                                    <div id="domain_config_sta" class="domain-config-body" style="display: none;">
+                                        <div class="input-wrapper" style="margin-top: 14px;">
+                                            <input type="number" id="ros_domain_id_sta" min="0" max="232" step="1" value="0" placeholder="0" oninput="syncAllDomainId(this.value, 'sta')">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- STA模式提交按钮 -->
+                                <button type="submit" id="button" class="btn-primary" style="margin-top: 18px;">
+                                    <span class="btn-spinner" id="btn_spinner"></span>
+                                    <span id="button_text" data-lang-value="connect">连接并保存</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- 右栏：附近可用 Wi-Fi 搜索框与列表 -->
+                    <div class="wifi-scan-col">
+                        <div class="section-box scan-box">
+                            <div class="ap-list-header">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <span class="pulse-dot"></span>
+                                    <span data-lang="select_wifi">附近可用 Wi-Fi</span>
+                                </span>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span id="scan_status" data-lang="scan_ready" style="font-size: 11px;">等待扫描</span>
+                                    <button type="button" id="refresh_scan_button" class="refresh-btn" onclick="triggerScan()" title="立即重新扫描" data-lang-title="refresh_scan_title">
+                                        <svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor;"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 快速过滤搜索框 -->
+                            <div class="filter-wrapper">
+                                <svg class="filter-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                                <input type="text" id="wifi_filter" placeholder="快速搜索 Wi-Fi 名称..." data-lang-placeholder="filter_placeholder" oninput="filterAPList()">
+                            </div>
+
+                            <!-- 热点列表容器 -->
+                            <div id="ap_list" class="ap-list">
+                                <div style="text-align: center; padding: 32px 16px; color: var(--text-muted); font-size: 13px;" data-lang="scanning">
+                                    正在扫描周围 2.4G Wi-Fi...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- micro-ROS 通信模式 面板 -->
+        <div id="transport-tab" class="tab-panel">
+            <div class="error-banner" id="transport_error_banner">
+                <svg style="width:18px;height:18px;fill:currentColor;flex-shrink:0" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                <span id="transport_error"></span>
+            </div>
+
+            <form id="transport_form" action="/transport/submit" method="post" onsubmit="submitTransportForm(event)">
+                <div class="section-box">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="section-title-icon">
+                                <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm2 5h12v2H6zm3 5h6v2H9zM19 15l4 4-4 4v-3H9v-2h10v-3zM5 9L1 5l4-4v3h10v2H5V9z"/></svg>
+                            </span>
+                            <span data-lang="transport_settings">micro-ROS 通信模式与核心参数</span>
+                        </div>
+                    </div>
+
+                    <!-- 当前生效模式显示卡片 -->
+                    <div class="current-mode-card">
+                        <div class="current-mode-header">
+                            <div class="current-mode-title-row">
+                                <span class="status-dot-pulse"></span>
+                                <span class="current-mode-title" data-lang="current_mode_label">当前通信模式</span>
+                            </div>
+                            <span id="current_transport_badge" class="current-mode-badge" data-lang="transport_mode_wifi">Wi-Fi UDP (无线网络)</span>
+                        </div>
+                    </div>
+
+                    <!-- micro-ROS 通信方式切换 -->
+                    <div class="form-group">
+                        <label class="form-label" for="transport_mode">
+                            <span data-lang="transport_mode_label">micro-ROS 通信模式:</span>
+                        </label>
+                        <select id="transport_mode" name="transport_mode" onchange="onTransportModeChange(this.value)">
+                            <option value="WIFI" id="opt_transport_wifi" data-lang="transport_mode_wifi">Wi-Fi UDP (无线网络)</option>
+                            <option value="UART" id="opt_transport_cdc" data-lang="transport_mode_cdc">串口 / USB CDC (原生 USB)</option>
+                        </select>
+                    </div>
+
+                    <!-- ROS_DOMAIN_ID 检测与修改组件 (仅在串口模式下显示，与 Wi-Fi 配置完全一致并实时同步) -->
+                    <div id="transport_domain_group" class="domain-id-card domain-loading" style="display: none;">
+                        <div class="domain-header">
+                            <div class="domain-title-left">
+                                <span class="domain-title">ROS_DOMAIN_ID</span>
+                                <span id="domain_badge_transport" class="domain-badge unset" data-lang="domain_unset">未设置 ID</span>
+                            </div>
+                            <button type="button" id="btn_edit_domain_transport" class="btn-edit-domain" onclick="toggleDomainConfig('transport')">
+                                <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                                <span class="btn-edit-text" data-lang="edit_btn">修改</span>
+                            </button>
+                        </div>
+
+                        <div id="domain_config_transport" class="domain-config-body" style="display: none;">
+                            <div class="input-wrapper" style="margin-top: 14px;">
+                                <input type="number" id="ros_domain_id_transport" name="ros_domain_id" min="0" max="232" step="1" value="0" placeholder="0" oninput="syncAllDomainId(this.value, 'transport')">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 通信模式提交按钮 -->
+                    <button type="submit" id="transport_button" class="btn-primary" style="margin-top: 22px;">
+                        <span class="btn-spinner" id="transport_btn_spinner"></span>
+                        <span id="transport_button_text" data-lang-value="save_transport">保存通信配置</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 高级选项 面板 -->
+        <div id="advanced-tab" class="tab-panel">
+            <div class="error-banner" id="advanced_error_banner">
+                <svg style="width:18px;height:18px;fill:currentColor;flex-shrink:0" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                <span id="advanced_error"></span>
+            </div>
+
+            <form action="/advanced/submit" method="post" onsubmit="submitAdvancedForm(event)">
+                <div class="section-box">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="section-title-icon">
+                                <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+                            </span>
+                            <span data-lang="advanced_settings">硬件射频与运行参数</span>
+                        </div>
+                    </div>
+
+                    <!-- Wi-Fi 发射功率 -->
+                    <div class="form-group">
+                        <label class="form-label" for="max_tx_power">
+                            <span data-lang="max_tx_power">Wi-Fi 发射功率:</span>
+                            <span class="extra-tag">TX Power</span>
+                        </label>
+                        <select id="max_tx_power" name="max_tx_power">
+                            <option value="8" id="opt_tx_min" data-lang="tx_min">2 dBm (超低功耗)</option>
+                            <option value="20">5 dBm</option>
+                            <option value="28">7 dBm</option>
+                            <option value="34">8 dBm</option>
+                            <option value="44">11 dBm</option>
+                            <option value="52">13 dBm</option>
+                            <option value="56">14 dBm</option>
+                            <option value="60">15 dBm</option>
+                            <option value="66">16 dBm</option>
+                            <option value="72">18 dBm</option>
+                            <option value="80" selected id="opt_tx_max" data-lang="tx_max">20 dBm (最高功率 / 推荐)</option>
+                        </select>
+                    </div>
+
+
+
+                    <!-- micro-ROS Agent UDP 端口 -->
+                    <div class="form-group">
+                        <label class="form-label" for="agent_port">
+                            <span data-lang="agent_port_label">micro-ROS Agent 端口:</span>
+                            <span class="extra-tag">UDP</span>
+                        </label>
+                        <input type="number" id="agent_port" name="agent_port"
+                               min="1" max="65535" step="1" value="8888"
+                               inputmode="numeric">
+                    </div>
+
+                    <!-- 硬件 UART 串口波特率 -->
+                    <div class="form-group">
+                        <label class="form-label" for="uart_baud">
+                            <span data-lang="uart_baud_label">UART 硬件串口波特率:</span>
+                            <span class="extra-tag">UART0</span>
+                        </label>
+                        <select id="uart_baud" name="uart_baud">
+                            <option value="115200" selected id="opt_baud_default" data-lang="baud_default">115200 (默认 / 推荐)</option>
+                            <option value="921600" id="opt_baud_fast" data-lang="baud_fast">921600 (高速通信)</option>
+                            <option value="460800">460800</option>
+                            <option value="230400">230400</option>
+                            <option value="57600">57600</option>
+                            <option value="38400">38400</option>
+                            <option value="19200">19200</option>
+                            <option value="9600">9600</option>
+                        </select>
+                    </div>
+
+                    <!-- 开关选项 -->
+                    <div class="toggle-row">
+                        <div class="toggle-info">
+                            <div class="toggle-title" data-lang="log_output">UART 日志输出</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="log_enabled" name="log_enabled">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- 高级选项提交按钮 -->
+                    <button type="submit" id="advanced_button" class="btn-primary" style="margin-top: 22px;">
+                        <span class="btn-spinner" id="advanced_btn_spinner"></span>
+                        <span id="advanced_button_text" data-lang-value="save">保存硬件参数</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const translations = {
+            'zh-CN': {
+                page_title: 'micro-ROS Wi-Fi 配置',
+                mode_ap: 'AP 模式',
+                mode_ap_sub: '(直连模式)',
+                mode_sta: 'STA 模式',
+                mode_sta_sub: '(局域网模式)',
+                ap_card_title: 'ESP32 独立热点 (直连模式)',
+                ap_pwd_label: '热点默认密码',
+                ap_ip_label: '后台配置地址',
+                domain_unset: '未设置 ID',
+                domain_is_set: '已设置 ID',
+                edit_btn: '修改',
+                collapse_btn: '收起',
+                wifi_credentials: '目标网络连接',
+                ssid_label: 'SSID (Wi-Fi 名称)',
+                ssid_placeholder: '请从右侧点击选择或直接输入',
+                password: 'Wi-Fi 密码',
+                password_placeholder: '密码 (无密码可留空)',
+                select_wifi: '附近可用 Wi-Fi',
+                filter_placeholder: '快速搜索 Wi-Fi 名称...',
+                refresh_scan_title: '立即重新扫描',
+                no_ap_found: '未发现匹配的 Wi-Fi 热点',
+                scan_ready: '等待扫描',
+                scanning_status: '正在扫描...',
+                scan_complete: '扫描完成',
+                scan_failed: '扫描失败，请点击刷新重试',
+                scanning: '正在扫描周围 2.4G Wi-Fi...',
+                wifi_tab: 'Wi-Fi 配置',
+                advanced_tab: '高级选项',
+                advanced_settings: '硬件射频与运行参数',
+                transport_tab: '通信模式',
+                transport_settings: 'micro-ROS 通信模式与核心参数',
+                current_mode_label: '当前通信模式',
+                transport_mode_label: 'micro-ROS 通信模式:',
+                transport_mode_wifi: 'Wi-Fi UDP (无线网络)',
+                transport_mode_cdc: '串口 / USB CDC (原生 USB)',
+                uart_baud_label: 'UART 硬件串口波特率:',
+                baud_default: '115200 (默认 / 推荐)',
+                baud_fast: '921600 (高速通信)',
+                ros_domain_id_label: 'ROS 节点域号 (ROS_DOMAIN_ID):',
+                save_transport: '保存通信配置',
+                max_tx_power: 'Wi-Fi 发射功率:',
+                tx_min: '2 dBm (超低功耗)',
+                tx_max: '20 dBm (最高功率 / 推荐)',
+                log_output: 'UART 日志输出',
+                connect: '连接并保存',
+                save_apply: '保存并生效',
+                save: '保存硬件参数',
+                connecting: '正在验证 Wi-Fi...',
+                saving: '正在保存参数...',
+                save_success: '配置已保存成功！',
+                saved_wifi: '已保存的 Wi-Fi',
+                empty_ssid: '请输入或选择 Wi-Fi 名称 (SSID)',
+                connection_failed: 'Wi-Fi 连接失败，请检查信号、网络名称或路由器状态',
+                authentication_failed: 'Wi-Fi 认证失败，请检查密码',
+                network_not_found: '未找到目标 Wi-Fi，请确认路由器已开启且为 2.4 GHz',
+                router_rejected: '路由器拒绝连接，可能受 PMF、MAC 过滤或 IP 分配限制',
+                connection_timeout: 'Wi-Fi 验证超时，可能是信号较弱、路由器响应慢或热点短暂断开',
+                validation_unknown: '连接结果暂未确认，设备可能已保存并重启；请检查路由器在线设备，或重新连接设备热点后重试。这不表示密码错误。',
+                save_failed: '保存配置失败，请检查设备状态',
+                toggle_password_title: '显示 / 隐藏密码',
+                priority_up_title: '提高网络连接优先级',
+                delete_wifi_title: '删除此保存的网络',
+                delete_confirm_prefix: '确定要删除已保存的网络 "',
+                delete_confirm_suffix: '" 吗？',
+                domain_id_error: 'ROS_DOMAIN_ID 必须是介于 0 到 232 之间的有效整数',
+                agent_ip_label: 'micro-ROS Agent IP',
+                agent_ip_placeholder: '例如 192.168.1.100 (留空使用默认)',
+                agent_ip_error: 'Agent IP 格式不正确，请输入有效的 IPv4 地址 (如 192.168.1.100)',
+                agent_settings: 'micro-ROS Agent 设置',
+                ap_agent_ip_label: 'micro-ROS Agent IP（热点直连）',
+                ap_agent_ip_placeholder: '例如 192.168.149.2 (留空使用默认)',
+                ap_agent_ip_error: 'Agent IP 格式不正确，请输入有效的 IPv4 地址 (如 192.168.149.2)',
+                agent_port_label: 'micro-ROS Agent 端口:',
+                agent_port_error: 'Agent 端口必须是 1 到 65535 之间的整数',
+                secure_network: '加密网络',
+                open_network: '开放无密码'
+            },
+            'en-US': {
+                page_title: 'micro-ROS Wi-Fi Configuration',
+                mode_ap: 'AP Mode',
+                mode_ap_sub: '(Direct)',
+                mode_sta: 'STA Mode',
+                mode_sta_sub: '(LAN)',
+                ap_card_title: 'ESP32 SoftAP (Direct Mode)',
+                ap_pwd_label: 'Default AP Password',
+                ap_ip_label: 'Web Config IP',
+                domain_unset: 'ID Not Set',
+                domain_is_set: 'Configured ID',
+                edit_btn: 'Edit',
+                collapse_btn: 'Collapse',
+                wifi_credentials: 'Target Network Credentials',
+                ssid_label: 'SSID (Wi-Fi Name)',
+                ssid_placeholder: 'Click from list on the right or enter',
+                password: 'Wi-Fi Password',
+                password_placeholder: 'Password (leave blank if open)',
+                select_wifi: 'Available Wi-Fi Networks',
+                filter_placeholder: 'Filter Wi-Fi name...',
+                refresh_scan_title: 'Refresh scan now',
+                no_ap_found: 'No matching Wi-Fi networks found',
+                scan_ready: 'Ready to Scan',
+                scanning_status: 'Scanning...',
+                scan_complete: 'Scan Complete',
+                scan_failed: 'Scan failed; press refresh to retry',
+                scanning: 'Scanning nearby 2.4G Wi-Fi...',
+                wifi_tab: 'Wi-Fi Setup',
+                advanced_tab: 'Advanced',
+                advanced_settings: 'Hardware RF & Parameters',
+                transport_tab: 'Transport Mode',
+                transport_settings: 'micro-ROS Transport & Core Settings',
+                current_mode_label: 'Current Transport Mode',
+                transport_mode_label: 'micro-ROS Transport Mode:',
+                transport_mode_wifi: 'Wi-Fi UDP (Wireless)',
+                transport_mode_cdc: 'Serial / USB CDC (Native USB)',
+                uart_baud_label: 'Hardware UART Baud Rate:',
+                baud_default: '115200 (Default / Recommended)',
+                baud_fast: '921600 (High Speed)',
+                ros_domain_id_label: 'ROS Domain ID (ROS_DOMAIN_ID):',
+                save_transport: 'Save Transport Settings',
+                max_tx_power: 'Wi-Fi TX Power:',
+                tx_min: '2 dBm (Ultra Low Power)',
+                tx_max: '20 dBm (Max Power / Recommended)',
+                log_output: 'UART Log Output',
+                connect: 'Connect & Validate',
+                save_apply: 'Save & Apply',
+                save: 'Save Hardware Settings',
+                connecting: 'Validating Wi-Fi...',
+                saving: 'Saving settings...',
+                save_success: 'Settings saved successfully!',
+                saved_wifi: 'Saved Wi-Fi Networks',
+                empty_ssid: 'Please enter or select a Wi-Fi SSID',
+                connection_failed: 'Wi-Fi connection failed; check signal, network name, or router status',
+                authentication_failed: 'Wi-Fi authentication failed; check the password',
+                network_not_found: 'Target Wi-Fi was not found; check that 2.4 GHz Wi-Fi is enabled',
+                router_rejected: 'Router rejected the connection; possibly PMF, MAC filtering or IP allocation limits',
+                connection_timeout: 'Wi-Fi validation timed out; the signal may be weak, the router slow, or the device hotspot briefly unavailable',
+                validation_unknown: 'The connection result is not confirmed. The device may already have saved the settings and rebooted; check the router client list, or reconnect to the device hotspot and retry. This does not mean the password is wrong.',
+                save_failed: 'Failed to save configuration',
+                toggle_password_title: 'Toggle password visibility',
+                priority_up_title: 'Increase priority',
+                delete_wifi_title: 'Delete saved network',
+                delete_confirm_prefix: 'Are you sure you want to delete "',
+                delete_confirm_suffix: '"?',
+                domain_id_error: 'ROS_DOMAIN_ID must be a valid integer between 0 and 232',
+                agent_ip_label: 'micro-ROS Agent IP',
+                agent_ip_placeholder: 'e.g. 192.168.1.100 (blank for default)',
+                agent_ip_error: 'Invalid Agent IP format, please enter a valid IPv4 address',
+                agent_settings: 'micro-ROS Agent Settings',
+                ap_agent_ip_label: 'micro-ROS Agent IP (hotspot)',
+                ap_agent_ip_placeholder: 'e.g. 192.168.149.2 (blank for default)',
+                ap_agent_ip_error: 'Invalid Agent IP format, please enter a valid IPv4 address',
+                agent_port_label: 'micro-ROS Agent Port:',
+                agent_port_error: 'Agent port must be an integer from 1 to 65535',
+                secure_network: 'Secured Network',
+                open_network: 'Open Network'
+            }
+        };
+
+        // The server replaces this marker with the settings cached during boot.
+        const initialDeviceConfig = null/*__DEVICE_CONFIG__*/;
+        let currentMode = 'ap'; // 默认 AP 模式。 / Default AP mode.
+        let currentRunningTransport = 'WIFI'; // 当前实际运行的 micro-ROS 通信模式
+        let isDomainIdSet = false;
+        let cachedDomainId = 0;
+        let domainConfigLoaded = false;
+        let cachedAPs = [];
+        let scanRequestActive = false;
+        let lastScanGeneration = 0;
+        // 缓存已保存的 SSID 列表，供删除/置顶按钮回调按下标取名字。 / Cache saved SSIDs so button callbacks can use indexes.
+        let savedSsids = [];
+        // 点击已保存网络时暂存下标：STA 提交会改成上报下标，由设备从 NVS 取回密码。
+        // / Holds the index of a clicked saved network: the STA submit then reports the
+        // index instead of a password, and the device reads the password back from NVS.
+        let pendingSavedIndex = null;
+
+        const appContainer = document.getElementById('app_container');
+        const ssidInput = document.getElementById('ssid');
+        const passInput = document.getElementById('password');
+        const errorBanner = document.getElementById('error_banner');
+        const errorText = document.getElementById('error');
+
+        const button = document.getElementById('button');
+        const buttonText = document.getElementById('button_text');
+        const btnSpinner = document.getElementById('btn_spinner');
+
+        const advButton = document.getElementById('advanced_button');
+        const advButtonText = document.getElementById('advanced_button_text');
+        const advBtnSpinner = document.getElementById('advanced_btn_spinner');
+        const advErrorBanner = document.getElementById('advanced_error_banner');
+        const advErrorText = document.getElementById('advanced_error');
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast_msg');
+            toastMsg.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function selectWifiMode(mode) {
+            currentMode = mode;
+            const btnAp = document.getElementById('btn_mode_ap');
+            const btnSta = document.getElementById('btn_mode_sta');
+            const viewAp = document.getElementById('view_ap_mode');
+            const viewSta = document.getElementById('view_sta_mode');
+
+            if (mode === 'ap') {
+                btnAp.classList.add('active');
+                btnSta.classList.remove('active');
+                viewAp.style.display = 'block';
+                viewSta.style.display = 'none';
+                appContainer.classList.remove('mode-sta-active');
+            } else {
+                btnSta.classList.add('active');
+                btnAp.classList.remove('active');
+                viewAp.style.display = 'none';
+                viewSta.style.display = 'block';
+                appContainer.classList.add('mode-sta-active');
+
+                // Scanning stays on the refresh button: a full-channel scan occupies the
+                // single radio, so an automatic scan makes the first render unresponsive.
+                // 扫描只由刷新按钮触发：全信道扫描会占用单射频，自动扫描会让首屏失去响应。
+            }
+        }
+
+        function updateCurrentTransportBadge() {
+            const badge = document.getElementById('current_transport_badge');
+            const lang = document.getElementById('language').value;
+            const t = translations[lang] || translations['zh-CN'];
+            if (!badge) return;
+            if (currentRunningTransport === 'UART' || currentRunningTransport === 'CDC') {
+                badge.textContent = t.transport_mode_cdc;
+            } else {
+                badge.textContent = t.transport_mode_wifi;
+            }
+        }
+
+        function onTransportModeChange(mode) {
+            const domainGroup = document.getElementById('transport_domain_group');
+            if (domainGroup) {
+                // 仅在串口模式下显示 ROS_DOMAIN_ID；Wi-Fi 模式下隐藏
+                if (mode === 'UART' || mode === 'CDC') {
+                    domainGroup.style.display = 'block';
+                } else {
+                    domainGroup.style.display = 'none';
+                }
+            }
+        }
+
+        function syncAllDomainId(val, source) {
+            const numVal = parseInt(val, 10);
+            const isValid = !isNaN(numVal) && numVal >= 0 && numVal <= 232;
+            const idMap = [
+                { id: 'ros_domain_id_ap', src: 'ap' },
+                { id: 'ros_domain_id_sta', src: 'sta' },
+                { id: 'ros_domain_id_transport', src: 'transport' }
+            ];
+            idMap.forEach(item => {
+                if (item.src !== source) {
+                    const el = document.getElementById(item.id);
+                    if (el && el.value !== val) {
+                        el.value = val;
+                    }
+                }
+            });
+            if (isValid) {
+                cachedDomainId = numVal;
+                isDomainIdSet = true;
+                const lang = document.getElementById('language').value;
+                const t = translations[lang] || translations['zh-CN'];
+                ['ap', 'sta', 'transport'].forEach(view => {
+                    const badge = document.getElementById(
+                        view === 'ap' ? 'domain_badge_ap' :
+                        view === 'sta' ? 'domain_badge_sta' : 'domain_badge_transport'
+                    );
+                    if (badge) {
+                        badge.className = 'domain-badge set';
+                        badge.textContent = `${t.domain_is_set}: ${numVal}`;
+                    }
+                });
+            }
+        }
+
+        function toggleDomainConfig(view) {
+            const configBody = document.getElementById(
+                view === 'ap' ? 'domain_config_ap' :
+                view === 'sta' ? 'domain_config_sta' : 'domain_config_transport'
+            );
+            const btn = document.getElementById(
+                view === 'ap' ? 'btn_edit_domain_ap' :
+                view === 'sta' ? 'btn_edit_domain_sta' : 'btn_edit_domain_transport'
+            );
+            const btnText = btn ? btn.querySelector('.btn-edit-text') : null;
+            const input = document.getElementById(
+                view === 'ap' ? 'ros_domain_id_ap' :
+                view === 'sta' ? 'ros_domain_id_sta' : 'ros_domain_id_transport'
+            );
+            const lang = document.getElementById('language').value;
+            const t = translations[lang] || translations['zh-CN'];
+
+            if (!configBody || !btn) return;
+            if (configBody.style.display === 'none' || configBody.style.display === '') {
+                configBody.style.display = 'block';
+                if (btnText) btnText.textContent = t.collapse_btn;
+                if (input) input.focus();
+            } else {
+                configBody.style.display = 'none';
+                if (btnText) btnText.textContent = t.edit_btn;
+            }
+        }
+
+        function updateDomainIdDisplay(isSet, domainId) {
+            isDomainIdSet = isSet;
+            cachedDomainId = domainId;
+
+            const lang = document.getElementById('language').value;
+            const t = translations[lang] || translations['zh-CN'];
+
+            // 无论配置是否已异步读取完成，立即按当前语言更新三个徽章文字
+            ['ap', 'sta', 'transport'].forEach(view => {
+                const badge = document.getElementById(
+                    view === 'ap' ? 'domain_badge_ap' :
+                    view === 'sta' ? 'domain_badge_sta' : 'domain_badge_transport'
+                );
+                if (badge) {
+                    if (isSet) {
+                        badge.className = 'domain-badge set';
+                        badge.textContent = `${t.domain_is_set}: ${domainId}`;
+                    } else {
+                        badge.className = 'domain-badge unset';
+                        badge.textContent = t.domain_unset;
+                    }
+                }
+            });
+
+            // 首屏静态 HTML 先保持加载态，避免异步请求返回前闪现表单控件
+            if (!domainConfigLoaded) {
+                return;
+            }
+
+            document.querySelectorAll('.domain-id-card.domain-loading').forEach(card => {
+                card.classList.remove('domain-loading');
+            });
+
+            ['ap', 'sta', 'transport'].forEach(view => {
+                const badge = document.getElementById(
+                    view === 'ap' ? 'domain_badge_ap' :
+                    view === 'sta' ? 'domain_badge_sta' : 'domain_badge_transport'
+                );
+                const configBody = document.getElementById(
+                    view === 'ap' ? 'domain_config_ap' :
+                    view === 'sta' ? 'domain_config_sta' : 'domain_config_transport'
+                );
+                const btn = document.getElementById(
+                    view === 'ap' ? 'btn_edit_domain_ap' :
+                    view === 'sta' ? 'btn_edit_domain_sta' : 'btn_edit_domain_transport'
+                );
+                const btnText = btn ? btn.querySelector('.btn-edit-text') : null;
+                const input = document.getElementById(
+                    view === 'ap' ? 'ros_domain_id_ap' :
+                    view === 'sta' ? 'ros_domain_id_sta' : 'ros_domain_id_transport'
+                );
+
+                if (badge && configBody && btn && input) {
+                    if (isSet) {
+                        badge.className = 'domain-badge set';
+                        badge.textContent = `${t.domain_is_set}: ${domainId}`;
+                        input.value = domainId;
+                        configBody.style.display = 'none';
+                        btn.style.display = 'inline-flex';
+                        if (btnText) btnText.textContent = t.edit_btn;
+                    } else {
+                        badge.className = 'domain-badge unset';
+                        badge.textContent = t.domain_unset;
+                        input.value = '0';
+                        configBody.style.display = 'block';
+                        btn.style.display = 'none';
+                    }
+                }
+            });
+
+            const transInput = document.getElementById('ros_domain_id_transport');
+            if (transInput) {
+                transInput.value = domainId;
+            }
+        }
+
+        function togglePasswordVisibility() {
+            const eyeIcon = document.getElementById('eye_icon');
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                eyeIcon.innerHTML = '<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.44-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/>';
+            } else {
+                passInput.type = 'password';
+                eyeIcon.innerHTML = '<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>';
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabName + '-tab').classList.add('active');
+            document.getElementById('tab_btn_' + tabName).classList.add('active');
+
+            if (tabName === 'wifi') {
+                if (currentMode === 'sta') {
+                    appContainer.classList.add('mode-sta-active');
+                } else {
+                    appContainer.classList.remove('mode-sta-active');
+                }
+            } else {
+                appContainer.classList.remove('mode-sta-active');
+            }
+        }
+
+        function loadSavedList() {
+            // 后端接口为 GET /saved/list，返回 SSID 字符串数组。 / Backend endpoint is GET /saved/list, returning an array of SSID strings.
+            fetch('/saved/list')
+                .then(response => response.json())
+                .then(data => {
+                    const savedList = document.getElementById('saved_list');
+                    const savedContainer = document.getElementById('saved_list_container');
+                    const lang = document.getElementById('language').value;
+                    const t = translations[lang] || translations['zh-CN'];
+
+                    savedList.innerHTML = '';
+                    savedSsids = Array.isArray(data) ? data.slice() : [];
+                    if (savedSsids.length > 0) {
+                        savedContainer.style.display = 'block';
+                        savedSsids.forEach((ssid, index) => {
+                            const li = document.createElement('li');
+                            li.className = 'saved-item';
+
+                            let priorityUpBtn = '';
+                            if (index > 0) {
+                                priorityUpBtn = `
+                                    <button type="button" class="icon-btn" onclick="increasePriority(${index})" title="${t.priority_up_title}" data-lang-title="priority_up_title">
+                                        <svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></svg>
+                                    </button>
+                                `;
+                            }
+
+                            li.innerHTML = `
+                                <div class="saved-ssid" onclick="connectSavedSsid(${index})">
+                                    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                    <span>${escapeHtml(ssid)}</span>
+                                </div>
+                                <div class="saved-actions">
+                                    ${priorityUpBtn}
+                                    <button type="button" class="icon-btn delete" onclick="deleteSsid(${index})" title="${t.delete_wifi_title}" data-lang-title="delete_wifi_title">
+                                        <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                                    </button>
+                                </div>
+                            `;
+                            savedList.appendChild(li);
+                        });
+                    } else {
+                        savedContainer.style.display = 'none';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching saved list:', error);
+                });
+        }
+
+        // 删除已保存 Wi-Fi：后端接口为 GET /saved/delete?index=N。 / Delete a saved Wi-Fi via GET /saved/delete?index=N.
+        function deleteSsid(index) {
+            const lang = document.getElementById('language').value;
+            const t = translations[lang] || translations['zh-CN'];
+            const ssid = savedSsids[index] || '';
+            if (confirm(`${t.delete_confirm_prefix}${ssid}${t.delete_confirm_suffix}`)) {
+                fetch('/saved/delete?index=' + encodeURIComponent(index))
+                .then(response => {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    loadSavedList();
+                    showToast(t.save_success);
+                })
+                .catch(error => console.error('Error:', error));
+            }
+        }
+
+        // 提升优先级：后端接口为 GET /saved/set_default?index=N。 / Raise priority via GET /saved/set_default?index=N.
+        function increasePriority(index) {
+            const lang = document.getElementById('language').value;
+            const t = translations[lang] || translations['zh-CN'];
+            fetch('/saved/set_default?index=' + encodeURIComponent(index))
+            .then(response => {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            })
+            .then(data => {
+                loadSavedList();
+                showToast(t.save_success);
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+        // 点击已保存的 Wi-Fi：填好 SSID 后直接走 STA 提交流程，密码由设备从 NVS 取回，
+        // 用户不需要再次输入。 / Clicking a saved network starts the STA submit flow right
+        // away with the SSID filled in; the device reads the stored password from NVS, so
+        // the password never has to be retyped.
+        function connectSavedSsid(index) {
+            const ssid = savedSsids[index] || '';
+            if (!ssid) {
+                return;
+            }
+            ssidInput.value = ssid;
+            passInput.value = '';
+            pendingSavedIndex = index;
+            submitSTAMode({ preventDefault: () => {} });
+        }
+
+        function getSignalBars(rssi) {
+            let activeBars = 1;
+            if (rssi >= -60) activeBars = 4;
+            else if (rssi >= -70) activeBars = 3;
+            else if (rssi >= -80) activeBars = 2;
+
+            let html = '<div class="ap-signal">';
+            for (let i = 1; i <= 4; i++) {
+                html += `<div class="ap-signal-bar ${i <= activeBars ? 'active' : ''}"></div>`;
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function renderAPList(list) {
+            const apList = document.getElementById('ap_list');
+            const lang = document.getElementById('language').value;
+            const t = translations[lang] || translations['zh-CN'];
+
+            // One SSID can map to several BSSIDs. Keep the strongest record so the
+            // list stays unique and validation can reuse that AP's channel.
+            // 同一 SSID 可能对应多个 BSSID；仅保留最强记录，既避免列表重复，也供验证复用其信道。
+            const strongestBySsid = new Map();
+            (list || []).forEach(ap => {
+                const key = ap.ssid || '';
+                const prev = strongestBySsid.get(key);
+                if (!prev || ap.rssi > prev.rssi) {
+                    strongestBySsid.set(key, ap);
+                }
+            });
+            list = Array.from(strongestBySsid.values());
+
+            if (list.length === 0) {
+                apList.innerHTML = `<div style="text-align:center;padding:32px 16px;color:var(--text-muted);font-size:13px;">${t.no_ap_found}</div>`;
+                return;
+            }
+
+            apList.innerHTML = '';
+            list.forEach(ap => {
+                const item = document.createElement('div');
+                item.className = 'ap-item';
+
+                const isSecure = ap.authmode !== 0;
+                // 按信道判断频段：2.4G 为 1-14，5G 为 36-177；旧记录无信道时不显示角标。
+                // / Derive the band from the channel: 2.4 GHz is 1-14 and 5 GHz is 36-177;
+                // a record without a channel shows no badge.
+                const apChannel = Number(ap.channel) || 0;
+                const is5g = apChannel >= 36 && apChannel <= 177;
+                const is2g = apChannel >= 1 && apChannel <= 14;
+                const bandBadge = is5g
+                    ? `<span class="ap-band-tag band-5g" title="Channel ${apChannel}">5G</span>`
+                    : (is2g
+                        ? `<span class="ap-band-tag" title="Channel ${apChannel}">2.4G</span>`
+                        : '');
+                const lockIcon = isSecure
+                    ? `<span class="ap-auth-icon" title="${t.secure_network}"><svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></span>`
+                    : `<span class="ap-auth-icon" title="${t.open_network}" style="color:#10B981;"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93z"/></svg></span>`;
+
+                item.innerHTML = `
+                    <div class="ap-item-left">
+                        <span class="ap-ssid">${escapeHtml(ap.ssid)}</span>
+                    </div>
+                    <div class="ap-item-right">
+                        ${lockIcon}
+                        ${bandBadge}
+                        <span style="font-size:12px;color:var(--text-muted);font-weight:500;">${ap.rssi} dBm</span>
+                        ${getSignalBars(ap.rssi)}
+                    </div>
+                `;
+
+                item.addEventListener('click', () => {
+                    // 扫描列表里已保存的网络直接用保存的密码连接，其余只回填 SSID。
+                    // / An already-saved SSID in the scan list connects with the stored
+                    // password; every other SSID is only filled in for manual entry.
+                    const savedIndex = savedSsids.indexOf(ap.ssid);
+                    if (savedIndex >= 0) {
+                        connectSavedSsid(savedIndex);
+                        return;
+                    }
+                    ssidInput.value = ap.ssid;
+                    passInput.focus();
+                });
+
+                apList.appendChild(item);
+            });
+        }
+
+        function filterAPList() {
+            const query = (document.getElementById('wifi_filter').value || '').trim().toLowerCase();
+            if (!query) {
+                renderAPList(cachedAPs);
+                return;
+            }
+            const filtered = cachedAPs.filter(ap => (ap.ssid || '').toLowerCase().includes(query));
+            renderAPList(filtered);
+        }
+
+        function setScanStatus(key) {
+            const statusEl = document.getElementById('scan_status');
+            const lang = document.getElementById('language').value;
+            const t = translations[lang] || translations['zh-CN'];
+            statusEl.setAttribute('data-lang', key);
+            statusEl.textContent = t[key];
+        }
+
+        async function readScanSnapshot() {
+            const response = await fetch('/scan?_=' + Date.now(), {
+                cache: 'no-store'
+            });
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+            const snapshot = await response.json();
+            if (!snapshot || !Array.isArray(snapshot.aps)) {
+                throw new Error('Invalid scan response');
+            }
+            return snapshot;
+        }
+
+        async function triggerScan() {
+            if (scanRequestActive || button.disabled) {
+                return;
+            }
+
+            scanRequestActive = true;
+            const refreshButton = document.getElementById('refresh_scan_button');
+            refreshButton.disabled = true;
+            setScanStatus('scanning_status');
+
+            let baselineGeneration = lastScanGeneration;
+            try {
+                const baseline = await readScanSnapshot();
+                baselineGeneration = Number(baseline.generation) || 0;
+                lastScanGeneration = baselineGeneration;
+            } catch (error) {
+                // The start request can still be accepted when this cache read is lost.
+                // 即使本次缓存读取丢失，后续启动请求仍可能被设备接受。
+            }
+
+            let explicitlyRejected = false;
+            try {
+                const response = await fetch('/scan/start', {
+                    method: 'POST',
+                    cache: 'no-store'
+                });
+                const result = await response.json().catch(() => null);
+                explicitlyRejected = response.ok && result && result.success === false;
+                if (!response.ok) {
+                    explicitlyRejected = true;
+                }
+            } catch (error) {
+                // A channel-hopping scan can interrupt its own HTTP response. Poll cached
+                // state before deciding that the scan failed.
+                // 跨信道扫描可能打断自身 HTTP 响应，应先轮询缓存状态再判断失败。
+            }
+
+            const deadline = Date.now() + 20000;
+            try {
+                while (!explicitlyRejected && Date.now() < deadline) {
+                    await delay(500);
+                    try {
+                        const snapshot = await readScanSnapshot();
+                        const generation = Number(snapshot.generation) || 0;
+                        if (!snapshot.scanning && generation > baselineGeneration) {
+                            lastScanGeneration = generation;
+                            cachedAPs = snapshot.aps;
+                            filterAPList();
+                            setScanStatus('scan_complete');
+                            return;
+                        }
+                    } catch (error) {
+                        // Keep waiting while the single-radio SoftAP returns to its channel.
+                        // 单射频 SoftAP 返回配网信道期间继续等待。
+                    }
+                }
+
+                setScanStatus('scan_failed');
+            } finally {
+                scanRequestActive = false;
+                refreshButton.disabled = false;
+            }
+        }
+
+        function bestChannelForSsid(ssid) {
+            let best = null;
+            cachedAPs.forEach(ap => {
+                const channel = Number(ap.channel) || 0;
+                // 2.4G 用 1-14，5G 用 36-177，两段都要接受，否则选 5G 网络时拿不到信道提示。
+                // / Accept both 2.4 GHz (1-14) and 5 GHz (36-177), otherwise a 5 GHz pick
+                // gets no channel hint.
+                if (ap.ssid === ssid &&
+                    ((channel >= 1 && channel <= 14) || (channel >= 36 && channel <= 177)) &&
+                    (!best || ap.rssi > best.rssi)) {
+                    best = ap;
+                }
+            });
+            return best ? Number(best.channel) : 0;
+        }
+
+        // AP 直连模式提交：保存 ROS_DOMAIN_ID 与热点模式 Agent IP，并设置为 AP 模式。
+        // / Submit AP direct mode: save ROS_DOMAIN_ID plus the hotspot Agent IP and set AP mode.
+        async function submitAPMode() {
+            errorBanner.classList.remove('show');
+            errorText.textContent = '';
+
+            const lang = document.getElementById('language').value;
+            const t = translations[lang] || translations['zh-CN'];
+
+            const domainIdVal = parseInt(document.getElementById('ros_domain_id_ap').value, 10);
+            if (isNaN(domainIdVal) || domainIdVal < 0 || domainIdVal > 232) {
+                errorText.textContent = t.domain_id_error;
+                errorBanner.classList.add('show');
+                document.getElementById('ros_domain_id_ap').focus();
+                return;
+            }
+
+            // 留空表示使用默认地址，此时清掉已保存的值。
+            // / Blank means "use the default", so the stored value is cleared.
+            const apAgentIpInput = document.getElementById('agent_ip_ap');
+            const apAgentIpVal = apAgentIpInput ? apAgentIpInput.value.trim() : '';
+            if (apAgentIpVal && !isValidIpv4(apAgentIpVal)) {
+                errorText.textContent = t.ap_agent_ip_error;
+                errorBanner.classList.add('show');
+                apAgentIpInput.focus();
+                return;
+            }
+
+            const btn = document.getElementById('btn_submit_ap');
+            const btnText = document.getElementById('btn_text_ap');
+            const spinner = document.getElementById('btn_spinner_ap');
+
+            btn.disabled = true;
+            spinner.style.display = 'inline-block';
+            btnText.textContent = t.saving;
+
+            const payload = {
+                mode: 'ap',
+                ros_domain_id: domainIdVal,
+                ap_agent_ip: apAgentIpVal
+            };
+
+            try {
+                const response = await fetch('/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                // 后端校验失败时仍返回 HTTP 200，必须检查响应体的 success 字段。 / The backend returns HTTP 200 even on failure, so check the JSON success flag.
+                const data = await response.json().catch(() => ({}));
+                if (response.ok && data.success === true) {
+                    window.location.href = '/done.html?lang=' + lang + '&mode=ap';
+                } else {
+                    errorText.textContent = data.error || t.save_failed;
+                    errorBanner.classList.add('show');
+                    btn.disabled = false;
+                    spinner.style.display = 'none';
+                    btnText.textContent = t.save_apply;
+                }
+            } catch (error) {
+                errorText.textContent = t.save_failed;
+                errorBanner.classList.add('show');
+                btn.disabled = false;
+                spinner.style.display = 'none';
+                btnText.textContent = t.save_apply;
+            }
+        }
+
+        function isValidIpv4(ip) {
+            const parts = ip.split('.');
+            if (parts.length !== 4) return false;
+            for (let i = 0; i < 4; i++) {
+                const part = parts[i];
+                if (!/^\d+$/.test(part)) return false;
+                const num = parseInt(part, 10);
+                if (num < 0 || num > 255) return false;
+                if (part.length > 1 && part.startsWith('0')) return false;
+            }
+            return true;
+        }
+
+        function wifiFailureMessage(reason, t) {
+            // Only explicit authentication or handshake failures identify a password problem.
+            // 只有明确的认证或握手失败才能判定为密码问题。
+            if ([2, 15, 23, 202, 204].includes(reason)) {
+                return `${t.authentication_failed} (${reason})`;
+            }
+            if (reason === 201) {
+                return `${t.network_not_found} (${reason})`;
+            }
+            if (reason === 205) {
+                return `${t.router_rejected} (${reason})`;
+            }
+            if (reason === -3) {
+                return t.connection_timeout;
+            }
+            if (reason === -1) {
+                return t.save_failed;
+            }
+            return reason ? `${t.connection_failed} (${reason})` : t.connection_failed;
+        }
+
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        async function waitForStaValidation(t, attemptId) {
+            const deadline = Date.now() + 60000;
+
+            while (Date.now() < deadline) {
+                await delay(700);
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 2000);
+                try {
+                    const response = await fetch('/connect/status?_=' + Date.now(), {
+                        cache: 'no-store',
+                        signal: controller.signal
+                    });
+                    if (!response.ok) continue;
+
+                    const result = await response.json();
+                    if (Number(result.attempt_id) !== attemptId) {
+                        continue;
+                    }
+                    if (result.state === 'connected') {
+                        return { success: true };
+                    }
+                    if (result.state === 'failed') {
+                        return {
+                            success: false,
+                            error: wifiFailureMessage(Number(result.reason) || 0, t)
+                        };
+                    }
+                } catch (error) {
+                    // AP+STA can briefly move the SoftAP to another channel; keep polling
+                    // until the browser reconnects or the deadline expires.
+                    // AP+STA 可能让 SoftAP 短暂切换信道；浏览器重连或到达期限前持续轮询。
+                } finally {
+                    clearTimeout(timeout);
+                }
+            }
+
+            return { success: false, error: t.validation_unknown };
+        }
+
+        // STA 局域网模式提交：配置 Wi-Fi、Agent IP 与 ROS_DOMAIN_ID。 / Submit STA LAN mode: configure Wi-Fi, Agent IP and ROS_DOMAIN_ID.
+        async function submitSTAMode(event) {
+            event.preventDefault();
+            errorBanner.classList.remove('show');
+            errorText.textContent = '';
+
+            const lang = document.getElementById('language').value;
+            const t = translations[lang] || translations['zh-CN'];
+
+            const domainIdVal = parseInt(document.getElementById('ros_domain_id_sta').value, 10);
+            if (isNaN(domainIdVal) || domainIdVal < 0 || domainIdVal > 232) {
+                errorText.textContent = t.domain_id_error;
+                errorBanner.classList.add('show');
+                document.getElementById('ros_domain_id_sta').focus();
+                return;
+            }
+
+            const agentIpInput = document.getElementById('agent_ip_sta');
+            const agentIpVal = agentIpInput ? agentIpInput.value.trim() : '';
+            if (agentIpVal && !isValidIpv4(agentIpVal)) {
+                errorText.textContent = t.agent_ip_error;
+                errorBanner.classList.add('show');
+                agentIpInput.focus();
+                return;
+            }
+
+            button.disabled = true;
+            btnSpinner.style.display = 'inline-block';
+            buttonText.textContent = t.connecting;
+
+            const attemptId = Math.floor(Math.random() * 2147483647) + 1;
+            const savedIndex = pendingSavedIndex;
+            pendingSavedIndex = null;
+            const payload = {
+                mode: 'sta',
+                attempt_id: attemptId,
+                ssid: ssidInput.value,
+                password: passInput.value,
+                channel: bestChannelForSsid(ssidInput.value),
+                ros_domain_id: domainIdVal,
+                agent_ip: agentIpVal
+            };
+            if (savedIndex !== null) {
+                // 已保存网络只上报下标，密码由设备从 NVS 取回。 / A saved network is sent as
+                // its index only; the device reads the password back from NVS.
+                payload.saved_index = savedIndex;
+            }
+
+            let immediateError = '';
+            let pollValidation = false;
+            try {
+                const response = await fetch('/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                let data = null;
+                try {
+                    data = await response.json();
+                } catch (error) {
+                    // HTTP headers may arrive before channel switching truncates the body.
+                    // HTTP 响应头可能已到达，但切换信道会截断响应体。
+                }
+
+                if (!response.ok) {
+                    immediateError = (data && data.error) || t.connection_failed;
+                } else if (data && data.success === false) {
+                    immediateError = data.error || t.connection_failed;
+                } else if (data && data.state === 'connected') {
+                    window.location.href = '/done.html?lang=' + lang + '&mode=sta';
+                    return;
+                } else {
+                    // Any successful HTTP response means the request may have been accepted;
+                    // a missing or truncated JSON body must still enter status polling.
+                    // 任意 HTTP 成功响应都表示请求可能已受理；JSON 缺失或截断时仍须查询状态。
+                    pollValidation = true;
+                }
+            } catch (error) {
+                // The request may have reached the ESP32 before the SoftAP changed channel.
+                // 请求可能已在 SoftAP 切换信道前到达 ESP32，因此继续查询后台结果。
+                pollValidation = true;
+            }
+
+            if (pollValidation) {
+                const result = await waitForStaValidation(t, attemptId);
+                if (result.success) {
+                    window.location.href = '/done.html?lang=' + lang + '&mode=sta';
+                    return;
+                }
+                immediateError = result.error;
+            }
+
+            errorText.textContent = immediateError || t.connection_failed;
+            errorBanner.classList.add('show');
+            button.disabled = false;
+            btnSpinner.style.display = 'none';
+            buttonText.textContent = t.connect;
+        }
+
+        async function submitTransportForm(event) {
+            event.preventDefault();
+            const banner = document.getElementById('transport_error_banner');
+            const errText = document.getElementById('transport_error');
+            banner.classList.remove('show');
+            errText.textContent = '';
+
+            const lang = document.getElementById('language').value;
+            const t = translations[lang] || translations['zh-CN'];
+
+            const transportVal = document.getElementById('transport_mode').value;
+            let domainIdVal = parseInt(document.getElementById('ros_domain_id_transport').value, 10);
+            if (isNaN(domainIdVal) || domainIdVal < 0 || domainIdVal > 232) {
+                // 若在 Wi-Fi 模式下（输入框隐藏），使用已同步的 cachedDomainId，避免阻断提交
+                if (transportVal === 'WIFI') {
+                    domainIdVal = (cachedDomainId !== undefined && cachedDomainId >= 0) ? cachedDomainId : 0;
+                } else {
+                    errText.textContent = t.domain_id_error;
+                    banner.classList.add('show');
+                    document.getElementById('ros_domain_id_transport').focus();
+                    return;
+                }
+            }
+
+            const btn = document.getElementById('transport_button');
+            const btnText = document.getElementById('transport_button_text');
+            const spinner = document.getElementById('transport_btn_spinner');
+
+            btn.disabled = true;
+            spinner.style.display = 'inline-block';
+            btnText.textContent = t.saving;
+
+            const payload = {
+                transport_mode: transportVal,
+                ros_domain_id: domainIdVal
+            };
+
+            try {
+                const response = await fetch('/transport/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    showToast(t.save_success);
+                    currentRunningTransport = transportVal;
+                    updateCurrentTransportBadge();
+                    updateDomainIdDisplay(true, domainIdVal);
+                } else {
+                    const data = await response.json().catch(() => ({}));
+                    errText.textContent = data.error || t.save_failed;
+                    banner.classList.add('show');
+                }
+            } catch (error) {
+                errText.textContent = t.save_failed;
+                banner.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                spinner.style.display = 'none';
+                btnText.textContent = t.save_transport;
+            }
+        }
+
+        async function submitAdvancedForm(event) {
+            event.preventDefault();
+            advErrorBanner.classList.remove('show');
+            advErrorText.textContent = '';
+
+            const lang = document.getElementById('language').value;
+            const t = translations[lang] || translations['zh-CN'];
+
+            const agentPortInput = document.getElementById('agent_port');
+            const agentPort = Number(agentPortInput.value);
+            if (!Number.isInteger(agentPort) || agentPort < 1 || agentPort > 65535) {
+                advErrorText.textContent = t.agent_port_error;
+                advErrorBanner.classList.add('show');
+                agentPortInput.focus();
+                return;
+            }
+
+            advButton.disabled = true;
+            advBtnSpinner.style.display = 'inline-block';
+            advButtonText.textContent = t.saving;
+
+            const payload = {
+                max_tx_power: parseInt(document.getElementById('max_tx_power').value, 10),
+                log_enabled: document.getElementById('log_enabled').checked,
+                uart_baud: parseInt(document.getElementById('uart_baud').value, 10),
+                agent_port: agentPort,
+                transport_mode: document.getElementById('transport_mode').value
+            };
+
+            try {
+                const response = await fetch('/advanced/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    showToast(t.save_success);
+                } else {
+                    const data = await response.json();
+                    advErrorText.textContent = data.error || t.save_failed;
+                    advErrorBanner.classList.add('show');
+                }
+            } catch (error) {
+                advErrorText.textContent = t.save_failed;
+                advErrorBanner.classList.add('show');
+            } finally {
+                advButton.disabled = false;
+                advBtnSpinner.style.display = 'none';
+                advButtonText.textContent = t.save;
+            }
+        }
+
+        function applyAdvancedConfig(data) {
+            if (data.max_tx_power !== undefined) {
+                document.getElementById('max_tx_power').value = data.max_tx_power;
+            }
+            if (data.log_enabled !== undefined) {
+                document.getElementById('log_enabled').checked = data.log_enabled === true;
+            }
+            document.getElementById('agent_port').value = data.agent_port || 8888;
+            if (data.transport_mode) {
+                currentRunningTransport = data.transport_mode;
+                document.getElementById('transport_mode').value = data.transport_mode;
+                updateCurrentTransportBadge();
+                onTransportModeChange(data.transport_mode);
+            }
+            if (data.uart_baud) {
+                const baudElem = document.getElementById('uart_baud');
+                if (baudElem) baudElem.value = data.uart_baud;
+            }
+            if (data.wifi_mode) {
+                selectWifiMode(data.wifi_mode);
+            } else {
+                selectWifiMode('ap'); // 默认 AP 模式。 / Default AP mode.
+            }
+
+            if (data.agent_ip) {
+                const agentIpElem = document.getElementById('agent_ip_sta');
+                if (agentIpElem) {
+                    agentIpElem.value = data.agent_ip;
+                }
+            }
+            if (data.ap_agent_ip) {
+                const apAgentIpElem = document.getElementById('agent_ip_ap');
+                if (apAgentIpElem) {
+                    apAgentIpElem.value = data.ap_agent_ip;
+                }
+            }
+
+            // 检测 ROS_DOMAIN_ID 设置状态。 / Check the ROS_DOMAIN_ID configuration state.
+            const isSet = data.ros_domain_id_set === true;
+            const domainVal = data.ros_domain_id !== undefined ? data.ros_domain_id : 0;
+            domainConfigLoaded = true;
+            updateDomainIdDisplay(isSet, domainVal);
+            const transDomainElem = document.getElementById('ros_domain_id_transport');
+            if (transDomainElem) transDomainElem.value = domainVal;
+        }
+
+        function loadAdvancedConfig() {
+            // Normally the configuration is already embedded in the first HTML
+            // response. Keep the endpoint as a fallback for static previews.
+            if (initialDeviceConfig) {
+                applyAdvancedConfig(initialDeviceConfig);
+                return Promise.resolve();
+            }
+
+            return fetch('/advanced/config', { cache: 'no-store' })
+                .then(response => response.json())
+                .then(applyAdvancedConfig)
+                .catch(error => {
+                    console.error('Error fetching advanced config:', error);
+                    // 默认状态。 / Default state.
+                    selectWifiMode('ap');
+                    domainConfigLoaded = true;
+                    updateDomainIdDisplay(false, 0);
+                });
+        }
+
+        function changeLanguage(selectedLang) {
+            const lang = selectedLang || document.getElementById('language').value;
+            document.getElementById('language').value = lang;
+            document.documentElement.lang = lang;
+
+            const t = translations[lang] || translations['zh-CN'];
+
+            if (t.page_title) {
+                document.title = t.page_title;
+            }
+
+            document.querySelectorAll('[data-lang]').forEach(elem => {
+                const key = elem.getAttribute('data-lang');
+                if (t[key]) {
+                    elem.textContent = t[key];
+                }
+            });
+
+            document.querySelectorAll('[data-lang-placeholder]').forEach(elem => {
+                const key = elem.getAttribute('data-lang-placeholder');
+                if (t[key]) {
+                    elem.setAttribute('placeholder', t[key]);
+                }
+            });
+
+            document.querySelectorAll('[data-lang-value]').forEach(elem => {
+                const key = elem.getAttribute('data-lang-value');
+                if (t[key]) {
+                    elem.textContent = t[key];
+                }
+            });
+
+            document.querySelectorAll('[data-lang-title]').forEach(elem => {
+                const key = elem.getAttribute('data-lang-title');
+                if (t[key]) {
+                    elem.setAttribute('title', t[key]);
+                }
+            });
+
+            const optMin = document.getElementById('opt_tx_min');
+            const optMax = document.getElementById('opt_tx_max');
+            if (optMin) optMin.textContent = t.tx_min;
+            if (optMax) optMax.textContent = t.tx_max;
+
+            const optBaudDef = document.getElementById('opt_baud_default');
+            const optBaudFast = document.getElementById('opt_baud_fast');
+            if (optBaudDef) optBaudDef.textContent = t.baud_default;
+            if (optBaudFast) optBaudFast.textContent = t.baud_fast;
+
+            const optTransWifi = document.getElementById('opt_transport_wifi');
+            const optTransCdc = document.getElementById('opt_transport_cdc');
+            if (optTransWifi) optTransWifi.textContent = t.transport_mode_wifi;
+            if (optTransCdc) optTransCdc.textContent = t.transport_mode_cdc;
+
+            // 更新 DOMAIN ID 状态文本。 / Update the DOMAIN ID status text.
+            updateDomainIdDisplay(isDomainIdSet, cachedDomainId);
+            updateCurrentTransportBadge();
+            filterAPList();
+            loadSavedList();
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const browserLang = navigator.language || navigator.userLanguage || '';
+            let initialLang = 'zh-CN';
+            if (browserLang.toLowerCase().startsWith('en')) {
+                initialLang = 'en-US';
+            }
+            changeLanguage(initialLang);
+
+            // Apply boot-time settings; entering STA through this path performs the
+            // one permitted automatic scan for this page lifecycle.
+            // 应用启动配置；若由此进入 STA，则执行本页面生命周期内唯一一次自动扫描。
+            loadAdvancedConfig();
+        });
+    </script>
+</body>
+</html>

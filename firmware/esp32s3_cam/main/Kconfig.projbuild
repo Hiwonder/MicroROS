@@ -1,0 +1,7 @@
+menu "Example Configuration"
+    rsource "Kconfig.network"
+    rsource "Kconfig.camera"
+    rsource "Kconfig.i2cslave"
+    rsource "Kconfig.button"
+    rsource "Kconfig.microros"
+endmenu

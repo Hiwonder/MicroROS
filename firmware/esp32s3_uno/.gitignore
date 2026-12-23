@@ -1,0 +1,6 @@
+build/
+sdkconfig
+sdkconfig.old
+dependencies.lock
+managed_components/
+components/micro_ros_espidf_component/.git/

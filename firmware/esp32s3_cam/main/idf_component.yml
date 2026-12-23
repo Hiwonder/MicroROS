@@ -1,0 +1,9 @@
+## IDF Component Manager Manifest File
+dependencies:
+  idf: ">=5.5"
+  espressif/cjson: "^1.7.19"
+  espressif/mdns: "^1.8.0"
+  espressif/esp32-camera: "2.1.8"
+  micro-ros/micro_ros_espidf_component: "25.0.0"
+  espressif/esp_h264:
+    version: "1.3.*"

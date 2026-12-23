@@ -1,0 +1,14 @@
+menu "button"
+    config Button_0_GPIO
+        int "button_0 GPIO Num"
+        default 35
+        help
+            GPIO number for button_0.
+
+    config Button_0_Active_Level
+        int "Active electrical Level"
+        default 0
+        help
+            When the button is pressed, the level of the pin is, by default, 0/1.
+
+endmenu

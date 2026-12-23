@@ -1,0 +1,4 @@
+GetPWMServoCmd[] cmd
+---
+bool success
+PWMServoState[] state
